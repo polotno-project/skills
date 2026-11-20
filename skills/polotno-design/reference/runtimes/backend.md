@@ -8,7 +8,7 @@ Run design production from a service or pipeline, with no person watching.
 |---|---|---|
 | Agent loop | An agent runs this skill in a container with a shell and file tools | Open briefs, where the layout is not known |
 | Pipeline | Your code asks a model for `plan.json` and runs the scripts | Known templates and high volume |
-| Packages | Your code calls `polotno-node`, `@polotno/schema`, and `@polotno/pptx-export` | You have your own pipeline |
+| Packages | Your code calls `polotno-node`, `@polotno/schema`, and `@polotno/pptx-export`. For PNG or JPEG only, `@polotno/image-export` renders without Chromium, but it does not draw video frames or Lottie | You have your own pipeline |
 
 A pipeline for a deck from a customer template:
 
@@ -79,7 +79,7 @@ stderr.
 |---|---|
 | 0 | Done. Read `warnings` and `overflow` in the report |
 | 1 | The design failed a check or a render. stdout (`errors`) or stderr (`error`) says why |
-| 2 | Wrong usage. `validate.js` and `from-template.js` also use it for a missing install |
+| 2 | Wrong usage. `validate.js`, `lint.js`, and `from-template.js` also use it for a missing install |
 | 3 | `render.js --strict` wrote the files and measured an overflow |
 
 | Failure | Cause and repair |
@@ -104,8 +104,8 @@ fit, brand, and PowerPoint losses, but they cannot judge a layout.
 ## Cloud Render API
 
 If the host cannot run Chromium, the API renders the same JSON (paid key). It
-makes png, jpeg, pdf, gif, and mp4. It has no PowerPoint output, and
-`@polotno/pptx-export` needs no Chromium.
+makes png, jpeg, pdf, gif, mp4, and pptx. `@polotno/pptx-export` and
+`@polotno/image-export` also need no Chromium.
 
 ```bash
 curl -s -X POST "https://api.polotno.com/api/renders?KEY=$POLOTNO_API_KEY" \
@@ -115,6 +115,12 @@ curl -s -X POST "https://api.polotno.com/api/renders?KEY=$POLOTNO_API_KEY" \
 curl -s "https://api.polotno.com/api/renders/<id>?KEY=$POLOTNO_API_KEY"
 # → {"status": "done", "output": "<url, valid 7 days>"}
 ```
+
+A job renders the design's stored template variable values. To fill a template
+with one data row, add `"variables": { … }` and `"strict": true` to the job. A
+dotted name reads nested data, as in `resolveVariables`. With `strict`, a missing
+required value or a wrong type fails the job with `VARIABLES_INVALID`, and the
+job's `error` lists the issues. Send one job per row.
 
 Print options: see `print-pdf.md`. Full docs:
 https://polotno.com/docs/cloud-render-api

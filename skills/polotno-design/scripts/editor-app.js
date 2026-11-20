@@ -7,7 +7,7 @@ import { PolotnoContainer, SidePanelWrap, WorkspaceWrap } from 'polotno'
 import { createStore } from 'polotno/model/store'
 import { setAnimationsEnabled } from 'polotno/config'
 import { Workspace } from 'polotno/canvas/workspace'
-import { SidePanel } from 'polotno/side-panel'
+import { DEFAULT_SECTIONS, SidePanel, VariablesSection } from 'polotno/side-panel'
 import { Toolbar } from 'polotno/toolbar/toolbar'
 import { ZoomButtons } from 'polotno/toolbar/zoom-buttons'
 import { PagesTimeline } from 'polotno/pages-timeline'
@@ -64,7 +64,8 @@ createRoot(document.getElementById('root')).render(
   h(
     PolotnoContainer,
     { style: { width: '100vw', height: '100vh' } },
-    h(SidePanelWrap, null, h(SidePanel, { store })),
+    // The Variables section is opt-in: it lets the human edit template values.
+    h(SidePanelWrap, null, h(SidePanel, { store, sections: [...DEFAULT_SECTIONS, VariablesSection] })),
     h(
       WorkspaceWrap,
       null,

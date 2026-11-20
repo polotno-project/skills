@@ -26,7 +26,7 @@ Give evidence from the current render or JSON. Name a specific repair for each
 ### Content
 
 All required copy, prices, dates, names, and calls to action must be present
-and correct. No placeholder or option text can remain.
+and correct. No placeholder, option text, or `{{name}}` token can remain.
 
 ### Visual intent
 
@@ -66,7 +66,8 @@ must not stretch, blur, or show an unresolved source.
 ### Editability
 
 Important text must remain editable. Logical clusters must stay grouped.
-Element identifiers must be unique. Bulk slots must remain on variable elements.
+Element identifiers must be unique. A template keeps its tokens and bindings on
+the parts that change.
 
 ### Output
 

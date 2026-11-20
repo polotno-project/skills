@@ -68,6 +68,7 @@ function write(name, value) {
 }
 
 async function main() {
+  const variablesApi = await import('@polotno/schema/variables');
   assert.equal(CHECK_INTERVAL_MS, 7 * 24 * 60 * 60 * 1000);
   const now = Date.parse('2026-08-18T00:00:00.000Z');
   const policy = '{"polotno":"^4.8.0"}';
@@ -446,40 +447,61 @@ async function main() {
   assert.deepEqual(capped.checks.get('capped'), { kind: 'text-cut', limit: 80 });
   assert.equal(capped.probe.pages[0].children[0].height, 1);
 
-  // Templates.
+  // Templates. Slots are template variables, and each page is filled on its own.
   const template = {
     schemaVersion: 5,
     width: 1000,
     height: 1000,
     custom: { brand },
+    variables: [
+      { name: 'title', value: 'Sample title' },
+      { name: 'subtitle', default: 'Default subtitle' },
+      { name: 'author', required: true }
+    ],
     pages: [
       page(
         [
-          text({ id: 'title', custom: { slot: 'title' } }),
+          text({ id: 'title', text: '<p>Hi <strong>{{title}}</strong></p>' }),
+          text({ id: 'subtitle', y: 200, text: '{{ subtitle }}' }),
           figure({ id: 'logo', custom: { repeat: 'logo' } }),
-          { id: 'photo', type: 'image', x: 0, y: 0, width: 9, height: 9, src: 'https://a.test/a.png', custom: { slot: 'photo' } },
-          table([cell('h1', 'A', { fontWeight: '700' }), cell('h2', 'B', { fontWeight: '700' }), cell('b1', 'C'), cell('b2', 'D')], {
+          { id: 'photo', type: 'image', x: 0, y: 0, width: 9, height: 9, src: 'https://a.test/a.png', bindings: { src: 'photo' }, fit: 'cover' },
+          table([cell('h1', '{{data}}', { fontWeight: '700' }), cell('h2', 'B', { fontWeight: '700' }), cell('b1', 'C'), cell('b2', 'D')], {
             rows: 2,
-            rowHeights: [0.5, 0.5],
-            custom: { slot: 'data' }
+            rowHeights: [0.5, 0.5]
           })
         ],
         { id: 'one', custom: { layout: 'content' } }
-      )
+      ),
+      page([text({ id: 'quote', text: '{{quote}} by {{author}}' })], { id: 'two', custom: { layout: 'quote' } })
     ]
   };
-  const summary = describeLayouts(template);
-  assert.equal(summary[0].layout, 'content');
-  assert.deepEqual(summary[0].slots.map((slot) => slot.slot), ['title', 'photo', 'data']);
-  assert.equal(summary[0].slots[0].maxChars > 0, true);
+  const summary = await describeLayouts(template);
+  assert.deepEqual(summary.map((item) => item.layout), ['content', 'quote']);
+  const slots = Object.fromEntries(summary[0].slots.map((slot) => [slot.name, slot]));
+  assert.deepEqual(Object.keys(slots).sort(), ['data', 'photo', 'subtitle', 'title']);
+  assert.equal(slots.title.maxChars > 0, true);
+  assert.equal(slots.subtitle.default, 'Default subtitle');
+  assert.deepEqual([slots.photo.type, slots.photo.fit], ['image', 'cover']);
+  assert.deepEqual([slots.data.rows, slots.data.cols], [2, 2]);
+  assert.deepEqual(summary[1].slots.map((slot) => slot.name).sort(), ['author', 'quote']);
 
   const plan = {
     pages: [
       { layout: 'content', slots: { title: 'First', photo: null, data: [['H', 'I'], ['1', '2'], ['3', '4'], ['5', '6']] } },
-      { layout: 'content', slots: { title: { text: 'Second', fill: '#ffffff' }, photo: 'https://a.test/b.png', data: [['H', 'I'], ['1', '2']] }, background: '#123456' }
+      {
+        layout: 'content',
+        slots: {
+          title: { value: 'Second', fill: '#ffffff' },
+          subtitle: 'Own subtitle',
+          photo: { value: 'https://a.test/b.png', focus: { x: 0.5, y: 0.2 } },
+          data: [['H', 'I'], ['1', '2']]
+        },
+        background: '#123456'
+      },
+      { layout: 'quote', slots: { quote: 'Less is more', author: 'Rams' } }
     ]
   };
-  const built = buildDesign(template, plan);
+  const built = await buildDesign(template, plan);
   assert.deepEqual(built.errors, []);
   const ids = [];
   for (const builtPage of built.design.pages) {
@@ -487,19 +509,30 @@ async function main() {
     forEachNode(builtPage.children, (node) => ids.push(node.id));
   }
   assert.equal(new Set(ids).size, ids.length);
-  const [first, second] = built.design.pages;
-  assert.equal(first.children.some((node) => node.custom?.slot === 'photo'), false);
+  const [first, second, third] = built.design.pages;
+  const element = (builtPage, id) => builtPage.children.find((node) => node.id === `${builtPage.id}-${id}`);
+  assert.equal(element(first, 'title').text, '<p>Hi <strong>First</strong></p>');
+  assert.equal(element(second, 'title').text, '<p>Hi <strong>Second</strong></p>');
+  assert.equal(element(second, 'title').fill, '#ffffff');
+  assert.equal(element(first, 'subtitle').text, 'Default subtitle');
+  assert.equal(element(second, 'subtitle').text, 'Own subtitle');
+  assert.equal(third.children[0].text, 'Less is more by Rams');
+  assert.equal(element(first, 'photo'), undefined);
+  const photo = element(second, 'photo');
+  assert.deepEqual([photo.src, photo.fit, photo.focus], ['https://a.test/b.png', 'cover', { x: 0.5, y: 0.2 }]);
+  assert.equal(JSON.stringify(built.design).includes('"bindings"'), false);
+  assert.equal('variables' in built.design, false);
   const firstTable = first.children.find((node) => node.type === 'table');
   assert.equal(firstTable.rows, 4);
   assert.equal(firstTable.cells.length, 8);
+  assert.equal(firstTable.cells[0].text, 'H');
   assert.equal(firstTable.rowHeights.length, 4);
   assert.equal(firstTable.cells[0].fontWeight, '700');
   assert.equal(firstTable.cells[6].fontWeight, undefined);
   assert.equal(second.background, '#123456');
-  assert.equal(second.children[0].fill, '#ffffff');
   assert.deepEqual(built.design.custom, template.custom);
-  assert.deepEqual(lintDesign(built.design, ['Inter']).errors, []);
-  assert.equal(template.pages[0].children[0].text, 'Hello');
+  assert.deepEqual(lintDesign(built.design, ['Inter'], { variables: variablesApi }).errors, []);
+  assert.equal(template.pages[0].children[0].text, '<p>Hi <strong>{{title}}</strong></p>');
 
   // Merged cells keep pointing at their anchor through both renames.
   const mergedTemplate = {
@@ -508,27 +541,53 @@ async function main() {
       page(
         [
           table(
-            [cell('anchor', 'A', { colSpan: 2 }), cell('hidden', '', { mergedInto: 'anchor' }), cell('c', 'C'), cell('d', 'D')],
-            { rows: 2, rowHeights: [0.5, 0.5], custom: { slot: 'data' } }
+            [cell('anchor', '{{data}}', { colSpan: 2 }), cell('hidden', '', { mergedInto: 'anchor' }), cell('c', 'C'), cell('d', 'D')],
+            { rows: 2, rowHeights: [0.5, 0.5] }
           )
         ],
         { id: 'one' }
       )
     ]
   };
-  const merged = buildDesign(mergedTemplate, { pages: [{ layout: 'one', slots: { data: [['A', ''], ['C', 'D']] } }] });
+  const merged = await buildDesign(mergedTemplate, { pages: [{ layout: 'one', slots: { data: [['A', ''], ['C', 'D']] } }] });
   assert.deepEqual(merged.errors, []);
   const mergedCells = merged.design.pages[0].children[0].cells;
   assert.equal(mergedCells[1].mergedInto, mergedCells[0].id);
 
-  const failure = (entry) => buildDesign(template, { pages: [entry] }).errors.join(' ');
-  assert.match(failure({ layout: 'missing' }), /no such layout/);
-  assert.match(failure({ layout: 'content', slots: { title: 'x', photo: null } }), /slot "data" has no value/);
-  assert.match(failure({ layout: 'content', slots: { title: 'x', photo: null, data: [['a']], ghost: 1 } }), /no slot "ghost"/);
-  assert.match(failure({ layout: 'content', slots: { title: 'x', photo: null, data: [['a']] } }), /every row needs 2 cells/);
-  assert.match(failure({ layout: 'content', slots: { title: ['one', 'two'], photo: null, data: [['a', 'b']] } }), /takes a string or an object/);
-  const nullCell = buildDesign(template, { pages: [{ layout: 'content', slots: { title: 'x', photo: null, data: [['a', null]] } }] });
+  const failure = async (entry) => (await buildDesign(template, { pages: [entry] })).errors.join(' ');
+  const content = (extra) => ({ layout: 'content', slots: { title: 'x', photo: null, data: [['a', 'b']], ...extra } });
+  assert.match(await failure({ layout: 'missing' }), /no such layout/);
+  // A stored value is a sample: it never fills a page.
+  assert.match(await failure({ layout: 'content', slots: { photo: null, data: [['a', 'b']] } }), /slot "title" has no value/);
+  assert.match(await failure({ layout: 'content', slots: { title: 'x', data: [['a', 'b']] } }), /slot "photo" has no value/);
+  assert.match(await failure(content({ ghost: 1 })), /no slot "ghost"/);
+  assert.match(await failure({ layout: 'quote', slots: { quote: 'q', author: 'a', title: 'x' } }), /no slot "title"/);
+  assert.match(await failure({ layout: 'quote', slots: { quote: 'q' } }), /slot "author" has no value/);
+  assert.match(await failure(content({ data: [['a']] })), /every row needs 2 cells/);
+  assert.match(await failure(content({ title: ['one', 'two'] })), /takes a string or an object/);
+  assert.match(await failure(content({ photo: 42 })), /slot "photo": type-mismatch/);
+  const nullCell = await buildDesign(template, { pages: [content({ data: [['a', null]] })] });
   assert.equal(nullCell.design.pages[0].children.find((node) => node.type === 'table').cells[1].text, '');
+
+  // Dotted names read nested data.
+  const nested = await buildDesign({ schemaVersion: 5, pages: [page([text({ text: '{{user.city}}' })], { id: 'one' })] }, { pages: [{ layout: 'one', slots: { 'user.city': 'London' } }] });
+  assert.deepEqual(nested.errors, []);
+  assert.equal(nested.design.pages[0].children[0].text, 'London');
+
+  // Template variables: a token that prints as written fails lint.
+  const tokenDesign = (root) => ({ schemaVersion: 5, pages: [page([text({ text: 'Hi {{name}}' })])], ...root });
+  const unfilled = run('lint.js', [write('unfilled.json', tokenDesign())]);
+  assert.equal(unfilled.status, 1);
+  assert.equal(rules(JSON.parse(unfilled.stdout).errors).has('variable-unfilled'), true);
+  assert.equal(run('lint.js', [write('stored.json', tokenDesign({ variables: [{ name: 'name', value: 'Ada' }] }))]).status, 0);
+  const lintVariables = (children, root) => lintPage(children, { variables: variablesApi }, {}, root);
+  assert.equal(rules(lintVariables([text({ text: 'Hi {{name}}' })], { variables: [{ name: 'name', default: 'Ada' }] }).errors).has('variable-unfilled'), false);
+  assert.equal(rules(lintVariables([table([cell('a', '{{price}}'), cell('b', 'B')])]).errors).has('variable-unfilled'), true);
+  assert.equal(
+    rules(lintVariables([figure({ bindings: { visible: 'show' } })], { variables: [{ name: 'show', value: 'yes' }] }).errors).has('variable-type-mismatch'),
+    true
+  );
+  assert.equal(rules(lintVariables([text()], { variables: [{ name: 'unused' }] }).warnings).has('variable-orphan'), true);
 
   // A read-only install keeps working when the weekly check is due.
   if (process.getuid?.() !== 0) {

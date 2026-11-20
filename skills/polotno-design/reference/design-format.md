@@ -34,6 +34,8 @@ before you use the canonical output.
   metadata. It does not add pixels.
 - For print with bleed, set `bleed` (px) on each page and keep must-not-crop
   content inside a safe margin. Full print guidance: `print-pdf.md`.
+- `variables` (optional) describes the template variables: see
+  `templates-brand.md`.
 
 ## Page
 
@@ -47,24 +49,34 @@ before you use the canonical output.
 ## Common element properties
 
 Common properties are `id`, `type`, `x`, `y`, `width`, `height`, `rotation`,
-`opacity`, `visible`, and `custom`. Use `custom` for arbitrary data and bulk
-slots. Use plain numbers such as `40`, not `"40px"`. Keep elements inside the
-canvas. Children render in array order. Earlier children stay behind later
-children. Put backgrounds and scrims before text.
+`opacity`, `visible`, `href`, `bindings`, and `custom`. Use plain numbers such
+as `40`, not `"40px"`. Keep elements inside the canvas. Children render in array
+order. Earlier children stay behind later children. Put backgrounds and scrims
+before text.
+
+- `bindings` connects a property to a template variable, for content that
+  changes per page or per data row: see `templates-brand.md`.
+- `custom` holds the skill's own data, such as `custom.repeat`.
+- `href` makes an element or group a link: `https:`, `mailto:`, `tel:`, or
+  `#<page id>`. In rich text, `<a href="…">` links words. PDF, PowerPoint, SVG,
+  and HTML exports keep links. PNG, GIF, MP4, and PDF/X have none.
 
 ## Element types
 
 - **text** — Use `text`, `fontSize`, `fontFamily`, `fontWeight`, `fontStyle`,
   `fill`, `align`, `lineHeight`, and `letterSpacing`. Letter spacing is a
   font-size multiple, not pixels or a percentage. The default `align` is
-  `center`. Set a box that holds the text. `lint.js` estimates fit. `render.js`
-  measures it, and the measurement decides.
+  `center`. `{{name}}` in `text` prints a template variable. Set a box that
+  holds the text. `lint.js` estimates fit. `render.js` measures it, and the
+  measurement decides.
 - **figure** — Use `subType`, `fill`, `stroke`, `strokeWidth`, and
   `cornerRadius`. Common subtypes include `rect`, `circle`, `star`, `triangle`,
   `line`, `diamond`, `hexagon`, and `blob1`. Use figures for decorative fields,
   scrims, dividers, and accents.
 - **image** — `src` (URL or `${photo:query}` placeholder), `cropX/cropY/cropWidth/
   cropHeight` (0–1), `filters` (`{ brightness:{intensity:n}, … }`), `clipSrc`.
+  `fit: "cover"` or `"contain"` crops any source to the frame when it draws, and
+  `focus: { x, y }` (0–1) picks the part that stays in view.
 - **svg** — `src` (URL or `${icon:query}` placeholder), `colorsReplace` to recolor.
 - **line** — `color`, and `height` as its thickness. **table**: see
   `data-content.md`. **gif**, **video**, **group** (`children`): see the Polotno

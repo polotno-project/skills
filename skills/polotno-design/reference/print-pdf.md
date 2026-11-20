@@ -66,4 +66,4 @@ options: `vector: true` (alpha — uses pdf-export server-side), `pdfx`,
 
 - Vector or CMYK PDF from polotno-node — its PDF is raster, always.
 - CMYK png/gif — no path supports it.
-- PPTX/IDML *import* (export to PPTX exists; see `pptx.md`).
+- IDML *import* — no supported path.

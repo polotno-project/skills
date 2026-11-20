@@ -10,9 +10,14 @@
  * template design. A template's custom.brand applies, or else the colors and
  * fonts it uses. Without the flag, lint reads custom.brand from the design.
  * --target pptx names the elements that PowerPoint flattens or changes.
+ *
+ * Template variables are filled with their stored values first. A {{name}}
+ * token that still shows prints as written, so it is an error.
  */
 const fs = require('fs');
 const path = require('path');
+
+const { ensureDependencies } = require('./dependencies');
 
 const PLACEHOLDER_SOURCE = /\$\{(?:photo|icon):[^}]*\}/i;
 const PLACEHOLDER_TEXT = /lorem ipsum|\boption\s+[a-z](?:\s*\/\s*option\s+[a-z])?/i;
@@ -21,7 +26,7 @@ const KNOWN_SOURCE = /^(?:https?:|data:|blob:|file:|workspace:|asset:|\/|\.\.?\/
 
 // test.js compares these lists with polotno/utils/animations. cameraZoom works
 // but has no public docs yet, so the references leave it out.
-const TEXT_TRANSITIONS = ['typewriter', 'lineRise', 'wordRise', 'wordFade', 'letterPop', 'wordBlur', 'lineWipe'];
+const TEXT_TRANSITIONS = ['typewriter', 'lineRise', 'wordRise', 'wordFade', 'letterPop', 'wordBlur', 'lineWipe', 'linePeek'];
 const TEXT_LOOPS = ['letterWave'];
 const TRANSITIONS = ['none', 'fade', 'move', 'zoom', 'pop', 'rise', 'flip', 'growTurn', 'wipe', 'blur', 'count', 'cameraZoom', ...TEXT_TRANSITIONS];
 const LOOPS = ['none', 'rotate', 'blink', 'bounce', 'pulse', 'float', 'shake', 'glow', 'kenBurns', ...TEXT_LOOPS];
@@ -701,6 +706,25 @@ function lintDesign(design, fontNames, options = {}) {
     );
   }
 
+  // A missing value keeps its token, so a broken copy looks broken.
+  // options.variables is @polotno/schema/variables.
+  if (options.variables && Array.isArray(design.pages)) {
+    const { getVariables, resolveVariables } = options.variables;
+    const pageOf = new Map();
+    for (const [index, page] of pages.entries()) {
+      forEachNode(page.children, (node) => pageOf.set(node.id, page.id || `page-${index + 1}`));
+    }
+    const { design: filled, issues } = resolveVariables(design);
+    for (const { name, usages } of getVariables(filled).variables) {
+      for (const { elementId } of usages) {
+        issue(errors, 'variable-unfilled', pageOf.get(elementId) ?? null, elementId, `{{${name}}} prints as written. Give "${name}" a value or a default`);
+      }
+    }
+    for (const item of [...issues, ...getVariables(design).issues]) {
+      issue(item.severity === 'error' ? errors : warnings, `variable-${item.reason}`, null, null, `variable "${item.variable}": ${item.reason}`);
+    }
+  }
+
   if ((design.dpi || 72) >= 150) {
     const noBleed = pages.every((page) => !page.bleed);
     if (noBleed) {
@@ -727,7 +751,7 @@ function parseArgs(argv) {
   return options;
 }
 
-function main() {
+async function main() {
   const { input, brandFile, target, unknown } = parseArgs(process.argv.slice(2));
   if (!input || unknown || (target && target !== 'pptx') || (brandFile === undefined && process.argv.includes('--brand'))) {
     console.error('Usage: node lint.js <design.json> [--brand <file>] [--target pptx]');
@@ -771,11 +795,18 @@ function main() {
     fs.readFileSync(path.join(__dirname, 'google-fonts.json'), 'utf8')
   );
   const brand = brandFile ? JSON.parse(fs.readFileSync(brandFile, 'utf8')) : undefined;
-  const report = lintDesign(design, fontNames, { brand, target });
+  ensureDependencies();
+  const variables = await import('@polotno/schema/variables');
+  const report = lintDesign(design, fontNames, { brand, target, variables });
   console.log(JSON.stringify(report, null, 2));
   process.exit(report.errors.length ? 1 : 0);
 }
 
-if (require.main === module) main();
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exit(2);
+  });
+}
 
 module.exports = { ANIMATION_NAMES, forEachNode, lintDesign, plainText, textFitWarning };

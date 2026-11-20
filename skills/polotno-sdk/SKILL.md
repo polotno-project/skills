@@ -74,11 +74,21 @@ const App = () => (
 
 - **store → pages → elements.** `createStore()` → `store.addPage()` →
   `page.addElement({ type, ... })`. Element types: `text`, `image`, `svg`,
-  `figure`, `line`, `video`, `gif`, `table`, `group`.
+  `figure`, `line`, `video`, `gif`, `lottie`, `table`, `group`.
 - **Read directly, write via `set`.** Read `element.x`; update with
   `element.set({ x: 100 })`. Same for pages and store settings.
 - **App data goes in `custom`.** Arbitrary properties are silently ignored:
   `element.set({ custom: { myId: '12' } })`, read `element.custom?.myId`.
+  Template fields are template variables, not `custom`.
+- **Template variables (Polotno 4.22+).** `{{name}}` tokens in text,
+  `bindings` (`src`, `fill`, `visible`) on elements, and the design's
+  `variables` registry. The canvas and every export draw the stored values.
+  For one copy per record, `resolveVariables(design, record, { strict })` from
+  `@polotno/schema/variables` returns a plain design. `VariablesSection` from
+  `polotno/side-panel` is the opt-in editor panel. See `capabilities.md`.
+- **Links.** `href` on any element or group, `<a href>` in rich text. Set them
+  from code: the editor has no link button. PDF, PPTX, SVG, and HTML exports
+  keep them.
 - **MobX reactivity.** Wrap every React component that reads store/element
   state in `observer()` from `mobx-react-lite`.
 - **`await store.waitLoading()`** before any export — images and fonts may
@@ -94,6 +104,13 @@ const App = () => (
   `store.toPDFDataURL()` / `store.saveAsPDF()` for PDF, `store.toGIFDataURL()`
   / `store.saveAsGIF()` for GIF. SVG and HTML export moved to the
   `@polotno/svg-export` and `@polotno/html-export` packages.
+- **Render on a server: pick by output.** PNG or JPEG →
+  `@polotno/image-export` (no headless browser, Node.js 22.13+). Raster PDF,
+  GIF, MP4, or a PNG or JPEG that must show video frames or Lottie →
+  `polotno-node` (headless Chromium). Vector PDF → `@polotno/pdf-export`.
+  No servers to run → Cloud Render API.
+- **Import files.** PDF, PSD, SVG, and PowerPoint (`@polotno/pptx-import`)
+  convert to editable design JSON — see `capabilities.md`.
 - **MST `isAlive` guard.** A computed view that accesses a parent node
   (`getParent`) must check `isAlive(self)` first — MST destroys nodes
   synchronously, React unmounts asynchronously.

@@ -5,7 +5,7 @@ description: >-
   Use for posters, social posts, ads, menus, slide decks, reports, proposals,
   catalogs, carousels, and animated or video designs. Also use for Polotno JSON,
   PNG, PDF, PowerPoint, GIF, or MP4 output, templates, brand rules, localization,
-  resizing, data-driven variants, and PDF or PSD import.
+  resizing, data-driven variants, and PDF, PSD, or PowerPoint import.
 ---
 
 # Polotno design production
@@ -54,12 +54,12 @@ verbs and transports.
 | Final visual proof | `proof-checks.md` |
 | Several pages: deck, report, proposal, catalog, carousel | `multipage.md` |
 | Chart, table, or text from data | `data-content.md` |
-| Customer template, brand rules, or custom font | `templates-brand.md` |
+| Customer template, template variables, brand rules, or custom font | `templates-brand.md` |
 | PowerPoint output | `pptx.md` |
 | Animation, GIF, or video | `animation.md` |
 | Resize, localization, brand update, or bulk variants | `transformations.md` |
 | Print or PDF output | `print-pdf.md` |
-| PDF, PSD, or SVG import | `import.md` |
+| PDF, PSD, PowerPoint, or SVG import | `import.md` |
 
 ## Create a new design
 

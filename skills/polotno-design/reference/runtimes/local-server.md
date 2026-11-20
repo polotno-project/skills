@@ -27,7 +27,8 @@ scripts:
 | assets | `node scripts/resolve-assets.js search photo "…"` — look, pick, paste the url. Icons: `search icon "…"` then `get icon <id>` → paste the data URL |
 
 A design with animation, video, or audio opens with the editor's timeline and
-Animate panel.
+Animate panel. The Variables panel lists the template variables: the user can
+change their values there, and the editor saves them to the file.
 
 ## Remote / cloud sandboxes
 

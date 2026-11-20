@@ -107,8 +107,9 @@ only to make the text fit.
 
 ## Bulk variants
 
-Use one `create_design` call for each data row. Seed it with the source
-template and its `custom.slot` values. Render and run `lint` on each variant.
+Fill the template once for each data row: see the bulk variant in
+`transformations.md`. Use one `create_design` call for each filled design.
+Render and run `lint` on each variant.
 `scripts/resolve-assets.js` still works for asset search if you have a
 terminal (it only talks to api.polotno.com).
 
