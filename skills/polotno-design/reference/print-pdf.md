@@ -48,7 +48,8 @@ browser the CSP needs `wasm-unsafe-eval` (color conversion runs in wasm).
 `POST https://api.polotno.com/api/renders?KEY=…` (paid). PDF-relevant
 options: `vector: true` (alpha — uses pdf-export server-side), `pdfx`,
 `color: {space: 'CMYK', profile: 'FOGRA39' | 'USWebCoatedSWOP'}`,
-`includeBleed`, `dpiMetadata`. CMYK is rejected for png/gif output.
+`includeBleed`, `dpiMetadata`, and with `vector: true` `spotColors` (spot
+inks, as in pdf-export) and `cropMarkSize`. CMYK is rejected for png/gif output.
 
 ## Authoring for print
 
