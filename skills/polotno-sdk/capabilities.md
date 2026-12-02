@@ -113,6 +113,26 @@ data.
   SVG, HTML, and email exports keep them; images and video have none.
 *Ask: "template variables resolveVariables" or "links href export".*
 
+## AI image tools
+
+The image toolbar's **AI edit** menu runs Expand, Generative fill (replace or
+remove an object) and Upscale on the selected image, next to Remove background.
+The SDK does the canvas work: frames, selections, pixel preparation, progress,
+one undo step, cancellation. Two ways to power them, mixable per tool:
+
+- **Polotno AI**, Polotno's optional paid API, runs the models and charges each
+  image to a prepaid balance. The app's server mints short-lived tokens with a
+  server key. In `polotno/config`, `setTokenFunc` returns a token and
+  `setAiTools([...])` lists the tools that show (none by default);
+  `'ai.image.generate'` adds the side panel's AI tab (`AiSection`, part of
+  `DEFAULT_SECTIONS`). `setAiModels(tool, ids)` picks models. Results go
+  through `setUploadFunc`; refusals reject with `FETCH_FAILED` and
+  `details.apiCode`.
+- **Your own provider**: `setExpandFunc`, `setReplaceObjectFunc`,
+  `setRemoveObjectFunc`, `setUpscaleFunc`, `setRemoveBackgroundFunc`. A handler
+  wins over Polotno AI.
+*Ask: "polotno ai setup" or "ai image tools own provider".*
+
 ## Import
 
 `store.loadJSON()`; SVG import, PDF import, PSD import, PPTX import (convert
