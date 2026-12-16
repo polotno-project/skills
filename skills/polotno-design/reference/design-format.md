@@ -16,7 +16,7 @@ before you use the canonical output.
 
 ```json
 {
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "width": 1080,
   "height": 1080,
   "fonts": [],
@@ -43,13 +43,14 @@ before you use the canonical output.
 { "id": "p1", "background": "#ffffff", "children": [ /* elements */ ] }
 ```
 - `background` must be a solid color or gradient — never transparent for a final design.
-  A gradient, here or in `fill`, is `linear-gradient(90deg, #000000 0%, #ffffff 100%)`.
+  A gradient, here or in `fill`, is `linear-gradient(90deg, #000000 0%, #ffffff 100%)`
+  or `radial-gradient(circle at 50% 50%, #ffffff 0%, #000000 100%)`.
 - `duration` (ms, default 5000) sets the page time in GIF and video.
 
 ## Common element properties
 
 Common properties are `id`, `type`, `x`, `y`, `width`, `height`, `rotation`,
-`opacity`, `visible`, `href`, `bindings`, and `custom`. Use plain numbers such
+`opacity`, `blendMode`, `visible`, `href`, `bindings`, and `custom`. Use plain numbers such
 as `40`, not `"40px"`. Keep elements inside the canvas. Children render in array
 order. Earlier children stay behind later children. Put backgrounds and scrims
 before text.
@@ -57,6 +58,8 @@ before text.
 - `bindings` connects a property to a template variable, for content that
   changes per page or per data row: see `templates-brand.md`.
 - `custom` holds the skill's own data, such as `custom.repeat`.
+- `blendMode` mixes an element with what is behind it: `multiply` for a shadow or
+  a tint on a photo, `screen` for light. PowerPoint drops it.
 - `href` makes an element or group a link: `https:`, `mailto:`, `tel:`, or
   `#<page id>`. In rich text, `<a href="…">` links words. PDF, PowerPoint, SVG,
   and HTML exports keep links. PNG, GIF, MP4, and PDF/X have none.
@@ -69,6 +72,19 @@ before text.
   `center`. `{{name}}` in `text` prints a template variable. Set a box that
   holds the text. `lint.js` estimates fit. `render.js` measures it, and the
   measurement decides.
+- **button, badge, or label** — one text element, not a rect behind a text. Then
+  the fill follows the text when a person edits it:
+
+  ```json
+  { "id": "cta", "type": "text", "x": 80, "y": 900, "width": 320, "height": 88, "text": "Book a table",
+    "fontSize": 34, "fontFamily": "Inter", "fontWeight": "700", "fill": "#FFFFFF", "align": "center", "verticalAlign": "middle",
+    "backgroundEnabled": true, "backgroundShape": "box", "backgroundColor": "#C2410C", "backgroundPadding": 0, "backgroundCornerRadius": 0.5,
+    "paddingTop": 16, "paddingRight": 24, "paddingBottom": 16, "paddingLeft": 24 }
+  ```
+
+  `padding*` is space inside the box, in pixels. Without `backgroundShape: "box"`,
+  the background follows each line, like a highlighter. `backgroundPadding` then
+  grows it past the text, as a fraction of half a line.
 - **figure** — Use `subType`, `fill`, `stroke`, `strokeWidth`, and
   `cornerRadius`. Common subtypes include `rect`, `circle`, `star`, `triangle`,
   `line`, `diamond`, `hexagon`, and `blob1`. Use figures for decorative fields,

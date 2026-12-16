@@ -37,12 +37,30 @@ For any specific method, prop, or option, **look up the current docs**:
 Before saying something is impossible or hand-rolling it, scan `capabilities.md`
 in this skill folder — it maps everything the SDK provides, with lookup hints.
 
+## API key: get a real one first
+
+Every editor needs the user's own Polotno API key. Look for one in the project
+(an env file, an existing `createStore` call). If there is none, ask the user
+for it before you write the editor, and tell them how to get it:
+
+1. No account: request a free 30-day trial, no credit card, at
+   https://polotno.com/sdk/get-started. The invite arrives by email.
+2. Sign in at https://polotno.com/my-account, open **API & Usage**, enter
+   `http://localhost:*` as the domain (it covers every local port) and click
+   **Create browser key**.
+3. Add each deployed domain to the key before going live.
+
+Read the key from the app's public env variable (`VITE_POLOTNO_KEY`,
+`NEXT_PUBLIC_POLOTNO_KEY`). If the user wants to start before the key arrives,
+build the editor with that variable unset. Keys in Polotno's docs and demos
+belong to those demos.
+
 ## Quick start
 
 ```js
 import { createStore } from 'polotno/model/store';
 
-const store = createStore({ key: 'YOUR_API_KEY' }); // https://polotno.com/cabinet/
+const store = createStore({ key: import.meta.env.VITE_POLOTNO_KEY });
 const page = store.addPage();
 ```
 
@@ -69,6 +87,20 @@ const App = () => (
   </PolotnoContainer>
 );
 ```
+
+This runs as is in a React app. Elsewhere:
+
+- **Next.js** — the editor is browser-only. Load the component with
+  `dynamic(() => import('./editor'), { ssr: false })` from a `'use client'`
+  file.
+- **Vue, Angular, Svelte, plain JS** — `createPolotnoApp({ container, key })`
+  from `polotno` mounts the whole editor and returns `{ store, destroy }`.
+
+**Done when** you have run the app and opened the page: the side panel and an
+empty page show, the canvas doesn't say "LICENSE KEY IS MISSING" (a trial key
+shows "FREE TRIAL LICENSE", which is right), and the console has no message
+about an invalid Polotno key or domain. Without browser access, ask the user to
+check these three. If the key is still missing, report it as the one open step.
 
 ## Core model
 
@@ -104,12 +136,9 @@ const App = () => (
   `store.toPDFDataURL()` / `store.saveAsPDF()` for PDF, `store.toGIFDataURL()`
   / `store.saveAsGIF()` for GIF. SVG and HTML export moved to the
   `@polotno/svg-export` and `@polotno/html-export` packages.
-- **Render on a server: pick by output.** PNG or JPEG →
-  `@polotno/image-export` (no headless browser, Node.js 22.13+). Raster PDF,
-  GIF, MP4, or a PNG or JPEG that must show video frames or Lottie →
-  `polotno-node` (headless Chromium). Vector PDF → `@polotno/pdf-export`.
-  No servers to run → Cloud Render API.
-- **Import files.** PDF, PSD, SVG, and PowerPoint (`@polotno/pptx-import`)
+- **Render on a server.** Pick the renderer by output format: see "Server-side
+  & automation" in `capabilities.md`.
+- **Import files.** PDF, PSD, SVG, PowerPoint, InDesign (IDML), and Publisher
   convert to editable design JSON — see `capabilities.md`.
 - **MST `isAlive` guard.** A computed view that accesses a parent node
   (`getParent`) must check `isAlive(self)` first — MST destroys nodes

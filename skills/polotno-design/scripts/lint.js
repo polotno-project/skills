@@ -90,8 +90,24 @@ function textLineCount(text, maxChars) {
   return lines;
 }
 
+// The space a text element leaves for its glyphs, inside its padding.
+function textArea(element) {
+  return {
+    width: element.width - (element.paddingLeft || 0) - (element.paddingRight || 0),
+    height: element.height - (element.paddingTop || 0) - (element.paddingBottom || 0)
+  };
+}
+
+// A cell inherits each side from its table. The old cellPadding still sets all
+// four sides, and wins, because Polotno expands it over them on load.
+function cellPadding(cell, table, side) {
+  const key = `cellPadding${side}`;
+  return cell.cellPadding ?? cell[key] ?? table.cellPadding ?? table[key] ?? 4;
+}
+
 function textFitWarning(element) {
-  const { text, width, height, fontSize } = element;
+  const { text, fontSize } = element;
+  const { width, height } = textArea(element);
   if (!text || ![width, height, fontSize].every((value) => Number.isFinite(value))) {
     return null;
   }
@@ -107,7 +123,7 @@ function textFitWarning(element) {
   const requiredHeight = lines * fontSize * lineHeight;
   if (requiredHeight <= height * 1.05) return null;
 
-  return `estimated text height ${Math.ceil(requiredHeight)} exceeds box height ${height}`;
+  return `estimated text height ${Math.ceil(requiredHeight)} exceeds the available height ${Math.floor(height)}`;
 }
 
 function hasBox(element) {
@@ -144,6 +160,9 @@ function forEachNode(children, visit) {
 
 function normalizeColor(token) {
   const value = token.trim().toLowerCase();
+  // A CMYK color is an exact ink mix, so it matches only itself. Alpha aside.
+  const cmyk = /^device-cmyk\(([^/)]+)/.exec(value);
+  if (cmyk) return `device-cmyk(${cmyk[1].trim().replace(/[\s,]+/g, ' ')})`;
   if (value === 'black') return '#000000';
   if (value === 'white') return '#ffffff';
   if (/^#[0-9a-f]{3,4}$/.test(value)) {
@@ -160,7 +179,7 @@ function normalizeColor(token) {
 
 function colorsIn(value) {
   if (typeof value !== 'string' || /^(?:https?:|data:|blob:|file:)/i.test(value)) return [];
-  const tokens = value.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi);
+  const tokens = value.match(/#[0-9a-f]{3,8}\b|(?:rgba?|device-cmyk)\([^)]*\)/gi);
   if (tokens) return tokens.map(normalizeColor);
   const word = value.trim().toLowerCase();
   return /^[a-z]+$/.test(word) && word !== 'transparent' ? [normalizeColor(word)] : [];
@@ -231,8 +250,8 @@ function hasPixelEffects(element) {
 
 const isGradient = (value) => typeof value === 'string' && value.includes('gradient(');
 
-// Why PowerPoint cannot keep this element as authored. pptx-export gives no
-// warning for the flattened cases.
+// Why PowerPoint cannot keep this element as authored. pptx-export reports an
+// effect that it drops, but not an element that it turns into a picture.
 function pptxLosses(element) {
   const losses = [];
   if (element.type === 'figure') {
@@ -255,8 +274,13 @@ function pptxLosses(element) {
   }
   if (element.type === 'text') {
     if (isGradient(element.fill)) losses.push('gradient text uses its first color');
-    if (element.curveEnabled) losses.push('curved text becomes straight');
+    if (element.curveEnabled) losses.push('curved text becomes a picture');
+    if (element.backgroundEnabled && element.backgroundShape !== 'box' && !element.curveEnabled) {
+      losses.push('a background behind each line becomes one box: set backgroundShape to "box"');
+    }
+    if (hasPixelEffects(element)) losses.push('text effects are dropped');
   }
+  if (element.type === 'line' && isGradient(element.color)) losses.push('a gradient makes this line a picture');
   if (element.type === 'table' && element.rotation) losses.push('a table cannot rotate in PowerPoint');
   if (element.blendMode && element.blendMode !== 'normal') losses.push(`blend mode "${element.blendMode}" is dropped`);
   for (const animation of element.animations || []) {
@@ -427,15 +451,15 @@ function lintDesign(design, fontNames, options = {}) {
       const col = index % cols;
       const sum = (list, start, span) =>
         list.slice(start, start + (span || 1)).reduce((total, value) => total + value, 0);
-      const padding = cell.cellPadding ?? element.cellPadding ?? 0;
+      const padding = (side) => cellPadding(cell, element, side);
       const family = cell.fontFamily ?? element.fontFamily;
       checkFont(family, cell.text || '', pageId, element.id);
       checkTextContent(
         { ...cell, fontSize: cell.fontSize ?? element.fontSize, letterSpacing: cell.letterSpacing ?? element.letterSpacing },
         {
           text: cell.text,
-          width: sum(colWidths, col, cell.colSpan) * element.width - padding * 2,
-          height: sum(rowHeights, row, cell.rowSpan) * element.height - padding * 2,
+          width: sum(colWidths, col, cell.colSpan) * element.width - padding('Left') - padding('Right'),
+          height: sum(rowHeights, row, cell.rowSpan) * element.height - padding('Top') - padding('Bottom'),
           fontSize: cell.fontSize ?? element.fontSize,
           lineHeight: cell.lineHeight ?? element.lineHeight,
           letterSpacing: cell.letterSpacing ?? element.letterSpacing
@@ -809,4 +833,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ANIMATION_NAMES, forEachNode, lintDesign, plainText, textFitWarning };
+module.exports = { ANIMATION_NAMES, forEachNode, lintDesign, plainText, textArea, textFitWarning };

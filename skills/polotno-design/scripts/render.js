@@ -210,7 +210,8 @@ function overflowProbe(design) {
       } else if (node.maxLines) {
         // A box only grows, so it must start small to show the text's own height.
         const lineHeight = Number.isFinite(node.lineHeight) ? node.lineHeight : 1.2;
-        const limit = Math.min(node.height, node.maxLines * node.fontSize * lineHeight);
+        const padding = (node.paddingTop || 0) + (node.paddingBottom || 0);
+        const limit = Math.min(node.height, node.maxLines * node.fontSize * lineHeight + padding);
         checks.set(node.id, { kind: 'text-cut', limit });
         node.height = 1;
       } else {
@@ -327,8 +328,13 @@ async function writeVectorPdf(design, output, attrs) {
     throw new Error(`--vector needs Node.js 22.13 or later. This is ${process.versions.node}.`);
   }
   const { jsonToPDF } = await importFeature('pdf', '@polotno/pdf-export');
-  await jsonToPDF(await withInlineFiles(design), output, attrs);
-  return { files: [output], pages: design.pages.length, pdf: 'vector' };
+  const warnings = [];
+  await jsonToPDF(await withInlineFiles(design), output, {
+    ...attrs,
+    key: KEY,
+    onWarning: (warning) => warnings.push(warning)
+  });
+  return { files: [output], pages: design.pages.length, pdf: 'vector', warnings };
 }
 
 function slideCounts(xml) {
@@ -340,16 +346,12 @@ async function writePptx(design, output) {
   const { jsonToPPTXBytes } = await importFeature('pptx', '@polotno/pptx-export');
   const { default: JSZip } = await importFeature('pptx', 'jszip');
 
-  // The exporter reports what it dropped through console.warn only.
-  const warnings = new Set();
-  const consoleWarn = console.warn;
-  console.warn = (...args) => warnings.add(args.join(' ').replace('[pptx-export] ', ''));
-  let bytes;
-  try {
-    bytes = await jsonToPPTXBytes(await withInlineFiles(design), EXPORT_ATTRS);
-  } finally {
-    console.warn = consoleWarn;
-  }
+  const warnings = [];
+  const bytes = await jsonToPPTXBytes(await withInlineFiles(design), {
+    ...EXPORT_ATTRS,
+    key: KEY,
+    onWarning: (warning) => warnings.push(warning)
+  });
   fs.writeFileSync(output, bytes);
 
   const zip = await JSZip.loadAsync(bytes);
@@ -360,7 +362,7 @@ async function writePptx(design, output) {
       ...slideCounts(await zip.file(`ppt/slides/slide${index}.xml`).async('string'))
     });
   }
-  return { files: [output], pages: design.pages.length, slides, warnings: [...warnings] };
+  return { files: [output], pages: design.pages.length, slides, warnings };
 }
 
 function timedAttrs(design, argValue, defaults) {

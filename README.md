@@ -121,7 +121,7 @@ Without it, the skill falls back to fetching https://polotno.com/docs directly.
 `polotno-design` uses this production flow: delivery contract → composition → preflight → visual proof → repair → package. It selects a connected desktop app, a local browser editor, or headless scripts. Terminal and image-view access give the best results. Headless rendering and asset search need Node.js and a Polotno API key. If no key is set, the scripts use a public demo key:
 
 ```bash
-export POLOTNO_API_KEY=...   # https://polotno.com/cabinet
+export POLOTNO_API_KEY=...   # https://polotno.com/sdk/get-started
 ```
 
 To run it from a service or pipeline, see [`reference/runtimes/backend.md`](skills/polotno-design/reference/runtimes/backend.md). The PowerPoint and vector PDF exporters live in `scripts/features/` and install on first use, so other work never loads them.
@@ -135,7 +135,8 @@ skill uses `SKILL.md` and `capabilities.md`. The design skill also uses its
 ## Documentation
 
 - Full Polotno SDK docs: https://polotno.com/docs
-- API keys: https://polotno.com/cabinet/
+- Get an API key: https://polotno.com/sdk/get-started
+- Manage your keys: https://polotno.com/my-account
 
 ## License
 

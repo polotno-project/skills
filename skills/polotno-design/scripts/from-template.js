@@ -38,7 +38,7 @@
 const fs = require('fs');
 
 const { ensureDependencies } = require('./dependencies');
-const { forEachNode } = require('./lint');
+const { forEachNode, textArea } = require('./lint');
 
 function layoutName(page) {
   return page.custom?.layout ?? page.id;
@@ -48,8 +48,9 @@ function textCapacity(node) {
   const fontSize = (node.textOverflow === 'fit' && node.minFontSize) || node.fontSize;
   if (!fontSize) return undefined;
   const lineHeight = Number.isFinite(node.lineHeight) ? node.lineHeight : 1.2;
-  const perLine = Math.floor(node.width / (fontSize * 0.56));
-  const lines = Math.max(1, Math.floor(node.height / (fontSize * lineHeight)));
+  const { width, height } = textArea(node);
+  const perLine = Math.max(1, Math.floor(width / (fontSize * 0.56)));
+  const lines = Math.max(1, Math.floor(height / (fontSize * lineHeight)));
   return perLine * lines;
 }
 

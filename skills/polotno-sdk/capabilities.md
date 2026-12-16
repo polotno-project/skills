@@ -100,78 +100,82 @@ data.
   (`TextVariables`).
 - **Fill from data** — `@polotno/schema/variables`, browser and Node.
   `resolveVariables(design, record, { strict })` returns `{ design, issues }`:
-  a plain design (values in place, no bindings, no registry) and
-  `missing-required`, `type-mismatch`, or `unknown-key` issues; `strict: true`
-  throws `VARIABLES_INVALID`. A missing value keeps its token. Pass the filled
-  design to any renderer; a Cloud Render job takes `variables` and `strict`
-  instead. `getVariables(design)` lists each variable with `type`, `declared`,
-  and `usages`, for forms and CSV headers, with `orphan` and `mixed-types`
-  issues.
+  a plain design for any renderer, and what was missing or mistyped. A missing
+  value keeps its token; `strict: true` throws `VARIABLES_INVALID`. A Cloud
+  Render job takes `variables` and `strict` instead. `getVariables(design)`
+  lists the fields, for forms and CSV headers.
 - **Links** — `href` on any element or group: `https:`, `mailto:`, `tel:`, or
   `#<pageId>`. `<a href>` links words in rich text, and a token inside it
   resolves. Set links from code: the editor has no link button. PDF, PPTX,
   SVG, HTML, and email exports keep them; images and video have none.
 *Ask: "template variables resolveVariables" or "links href export".*
 
-## AI image tools
+## AI tools
 
-The image toolbar's **AI edit** menu runs Expand, Generative fill (replace or
-remove an object) and Upscale on the selected image, next to Remove background.
-The SDK does the canvas work: frames, selections, pixel preparation, progress,
-one undo step, cancellation. Two ways to power them, mixable per tool:
+The SDK has the UI for these and does the canvas work: selections, pixel
+preparation, progress, cancellation, one undo step.
 
-- **Polotno AI**, Polotno's optional paid API, runs the models and charges each
-  image to a prepaid balance. The app's server mints short-lived tokens with a
-  server key. In `polotno/config`, `setTokenFunc` returns a token and
-  `setAiTools([...])` lists the tools that show (none by default);
-  `'ai.image.generate'` adds the side panel's AI tab (`AiSection`, part of
-  `DEFAULT_SECTIONS`). `setAiModels(tool, ids)` picks models. Results go
-  through `setUploadFunc`; refusals reject with `FETCH_FAILED` and
-  `details.apiCode`.
-- **Your own provider**: `setExpandFunc`, `setReplaceObjectFunc`,
-  `setRemoveObjectFunc`, `setUpscaleFunc`, `setRemoveBackgroundFunc`. A handler
-  wins over Polotno AI.
+- **AI edit** menu, on a selected image: Edit objects (move, rewrite, recolor,
+  remove, or extract text and objects), Generative fill (replace or remove),
+  Expand, Upscale, Vectorize, Separate layers (a flat image becomes editable
+  layers), Remove background.
+- **AI tab** in the side panel (`AiSection`, part of `DEFAULT_SECTIONS`):
+  Image; with `setAnimationsEnabled(true)` from `polotno/config` also Video,
+  Audio (music, voice-over, sound scenes), and Animate (animates the page).
+- **AI write** for text: free, needs only a valid key.
+
+Two ways to power them, mixable per tool, all set in `polotno/config`:
+
+- **Polotno AI**, Polotno's paid API, charges a prepaid balance. The app's
+  server mints short-lived tokens with a server key, and `setTokenFunc` gives
+  them to the editor; a browser key can't pay. Without tokens a click answers
+  "not set up yet". The tools show while the account has Polotno AI on (My
+  account → **Polotno AI**); `setAiTools([...ids])` picks them in code instead
+  (`AI_PRODUCTS` lists the ids, `[]` hides all). `setAiModels(tool, ids)` picks
+  models. Results go through `setUploadFunc`. Refusals reject with
+  `FETCH_FAILED` and `details.apiCode`.
+- **Your own provider**: one handler per tool, such as `setExpandFunc`,
+  `setGenerateImageFunc`, `setSeparateLayersFunc`, or `setRemoveBackgroundFunc`.
+  A handler shows its tool and wins over Polotno AI.
 *Ask: "polotno ai setup" or "ai image tools own provider".*
 
 ## Import
 
-`store.loadJSON()`; SVG import, PDF import, PSD import, PPTX import (convert
-files into editable designs).
+Each importer turns a file into editable design JSON for `store.loadJSON()`:
 
-- **PPTX (PowerPoint)** — `@polotno/pptx-import`, browser and Node.js 22.13+:
-  `await pptxToJson({ pptx, onWarning })` takes an `ArrayBuffer` or
-  `Uint8Array` and returns design JSON for `store.loadJSON()`. One page per
-  slide (px at 96 dpi); shapes, text, pictures, tables, and 2-D charts arrive
-  as separate editable elements. Media and embedded fonts are inlined as data
-  URLs, so designs can get large.
-- Limits: animations, transitions, and speaker notes are not imported; other
-  chart types become a picture or placeholder; fonts may be substituted. No
-  size limits or zip-bomb guard — cap untrusted uploads yourself.
-- The import succeeds when a feature is approximated or dropped: each one is
-  reported to `onWarning` as `{ code, message, details }` (`FONT_SUBSTITUTED`,
-  `MEDIA_EXTERNAL`, …). A file that cannot be read rejects with
-  `IMPORT_FAILED` and `details.reason`: `corrupt`, `truncated`, `unsupported`
-  (includes a legacy `.ppt`), or `password-required`.
+| Source | Package | Function |
+| --- | --- | --- |
+| PowerPoint `.pptx` | `@polotno/pptx-import` | `pptxToJson({ pptx })` |
+| InDesign `.idml` | `@polotno/idml-import` | `idmlToJson({ idml })` |
+| Publisher `.pub` | `@polotno/pub-import` | `pubToJson({ pub })` |
+| PDF | `@polotno/pdf-import` | `pdfToJson({ pdf })` |
+| Photoshop `.psd` | `@polotno/psd-import` | `psdToJson({ psd })` |
+| SVG, Figma via SVG | `@polotno/svg-import` | `svgToJson({ svg })` |
+
+An import succeeds when a feature is approximated or dropped and reports each
+one to `onWarning` as `{ code, message, details }`; show these to the user.
+Fonts may be substituted. Media can arrive as data URLs, so designs get large.
+Cap the size of untrusted uploads yourself.
 *Ask: "PPTX import warnings" or "PSD import".*
 
 ## Export
 
-- Images: `toDataURL()`, `toBlob()` (faster), `saveAsImage()`; `pixelRatio`
-  for resolution, `pageId` for one page, JPEG/PNG.
-- PDF: `toPDFDataURL()`, `saveAsPDF()` — dpi, bleed + crop marks, units.
-- Animation/video: GIF export, MP4 video export in the browser
-  (`@polotno/video-export`) and in polotno-node, audio mixed in.
-- Also HTML, SVG, PPTX (PowerPoint) export (`@polotno/pptx-export`; the
-  reverse direction is `@polotno/pptx-import`, see Import).
-- Outside the browser editor: see "Server-side & automation" for which
-  renderer to use.
-*Ask: "export PDF bleed crop marks" or "video export mp4".*
+- From the editor: `toDataURL()`, `toBlob()` (faster), `saveAsImage()` for PNG
+  and JPEG (`pixelRatio` for resolution, `pageId` for one page);
+  `toPDFDataURL()`, `saveAsPDF()` for raster PDF; GIF.
+- From design JSON, in the browser or Node.js: the packages in "Server-side &
+  automation".
+- **Print PDF**: `@polotno/pdf-export` writes vector PDF, PDF/X-4 and PDF/X-1a
+  with an ICC `outputIntent`, exact CMYK (`device-cmyk(...)` colors), spot inks
+  with overprint for foil and varnish, cut lines, bleed, and crop marks.
+*Ask: "export PDF bleed crop marks", "PDF/X spot colors" or "video export".*
 
 ## Design format & validation
 
 Every design is plain JSON (`store.toJSON()` ⇄ `store.loadJSON()`) — the Design
-Format, currently schemaVersion 5. A missing `schemaVersion` means the oldest
-format, so `loadJSON` migrates the file and rewrites values. The
+Format. Set `schemaVersion` to `CURRENT_SCHEMA_VERSION` from `@polotno/schema`
+in JSON you write: a missing one means the oldest format, so `loadJSON`
+migrates the file and rewrites values. The
 **`@polotno/schema`** package works with
 it without the editor (DOM-free — servers, edge functions, LLM pipelines):
 `validateDesign(json, { mode: 'partial' | 'canonical' })` returns
@@ -187,10 +191,15 @@ Which renderer, by output:
 
 - PNG or JPEG → `@polotno/image-export`.
 - PNG or JPEG that must show video frames or Lottie → `polotno-node`.
-- Raster PDF, GIF, or MP4 → `polotno-node`.
-- Vector PDF → `@polotno/pdf-export`. PPTX → `@polotno/pptx-export`. Neither
-  needs a browser.
+- MP4 or WebM → `@polotno/video-export`, if the server has FFmpeg; else
+  `polotno-node`.
+- Raster PDF or GIF → `polotno-node`.
+- Vector or print PDF → `@polotno/pdf-export`. PPTX → `@polotno/pptx-export`.
+  SVG → `@polotno/svg-export`. HTML → `@polotno/html-export`. Email HTML →
+  `@polotno/email-export`.
 - No servers to run → Cloud Render API.
+
+Only `polotno-node` starts a headless browser.
 
 - **`@polotno/image-export`** — PNG/JPEG from design JSON with no headless
   browser (draws with Skia), Node.js 22.13+ and browser:
@@ -200,14 +209,20 @@ Which renderer, by output:
   (assets, Google Fonts). Does not draw video frames (border only) or Lottie
   (left out); both are reported through `onWarning`. For user-supplied JSON
   set `blockPrivateNetwork: true` or a `fetchGuard`.
+- **`@polotno/video-export`** — `jsonToVideo(json, 'video.mp4', { key })`, in
+  the browser (WebCodecs) or in Node.js with `ffmpeg` and `ffprobe` on the
+  `PATH`. Draws video, GIFs, Lottie, animations, and audio;
+  `format: 'webm'` can be transparent. In Node.js it loads only embedded assets
+  until you pass a `fetchGuard`.
 - **polotno-node** — headless Chromium rendering in Node.js: PNG, JPEG,
-  raster PDF, GIF, MP4, with video and Lottie drawn. `createInstance({ key })`,
-  `jsonToImageBase64(json)`, `jsonToGIFBase64`, `jsonToVideoFile` (MP4),
+  raster PDF, GIF, MP4, WebM, with video and Lottie drawn.
+  `createInstance({ key })`, `jsonToImageBase64(json)`, `jsonToGIFBase64`,
+  `jsonToVideoFile`,
   `instance.run()` for arbitrary store code; errors carry structured codes
   (`IMAGE_FAILED`, `FONT_FAILED`, `DESIGN_INVALID`).
 - **Cloud Render API** — managed HTTP rendering of Polotno JSON to PNG, JPEG,
-  PDF, GIF, MP4, PPTX; no infrastructure, batch-friendly. Lottie renders in
-  GIF and MP4 output.
+  PDF (raster, vector, PDF/X), SVG, HTML, PPTX, GIF, MP4;
+  no infrastructure, batch-friendly. Lottie renders in GIF and MP4 output.
 - **Templates library pattern** — designs are just JSON: save `store.toJSON()`
   as templates, render previews server-side, list them in a custom side panel,
   `loadJSON()` on click.
@@ -240,7 +255,8 @@ CORS); image downscaling quality.
 
 ## Frameworks & environments
 
-React 19 (4.x) / React 18 (3.x); Next.js (client components), Vue, Angular,
-frameworkless/non-React usage, iOS Swift (WebView), drop-in `createDemoApp`
-/ Polotno Button; Polotno 4 migration guide (Blueprint → new UI).
+React 19 (4.x) / React 18 (3.x); Next.js (`dynamic` with `ssr: false`);
+`createPolotnoApp` for Vue, Angular, Svelte, and plain JavaScript; Electron;
+iOS Swift, Android, React Native, and Flutter (WebView); Polotno Button;
+Polotno 4 migration guide (Blueprint → new UI).
 *Ask: "next.js integration" or "polotno 4 migration".*

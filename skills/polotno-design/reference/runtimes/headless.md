@@ -11,7 +11,7 @@ Rendering and asset search need a Polotno key. The scripts bundle a public
 demo key; set your own to use it instead:
 
 ```bash
-export POLOTNO_API_KEY=...   # https://polotno.com/cabinet
+export POLOTNO_API_KEY=...   # https://polotno.com/sdk/get-started
 ```
 
 ## Verb → script map

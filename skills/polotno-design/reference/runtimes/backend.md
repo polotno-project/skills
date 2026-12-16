@@ -44,7 +44,8 @@ ENV POLOTNO_DEPENDENCY_UPDATE=never POLOTNO_UNTRUSTED=1
 `PUPPETEER_SKIP_DOWNLOAD=1` before the install saves a Chrome download on Linux
 x86-64, because polotno-node uses its own Chromium there.
 
-- **Node:** 22.13 or later for vector PDF, 20.9 or later for the rest.
+- **Node:** 22.17 or later, 24, or 26 and later. `polotno-node` supports no other
+  line. The Chromium-free exporters also run on 22.13.
 - **CPU:** the bundled Linux Chromium is x86-64. On arm64, install the `chromium`
   package and set `POLOTNO_BROWSER_PATH=/usr/bin/chromium`.
 - **ffmpeg:** optional. MP4 works without it. With audio, install it so that the
@@ -103,8 +104,9 @@ fit, brand, and PowerPoint losses, but they cannot judge a layout.
 
 ## Cloud Render API
 
-If the host cannot run Chromium, the API renders the same JSON (paid key). It
-makes png, jpeg, pdf, gif, mp4, and pptx. `@polotno/pptx-export` and
+If the host cannot run Chromium, the API renders the same JSON. It makes png,
+jpeg, pdf, svg, html, pptx, gif, and mp4. A trial key gets a daily limit. A
+subscription pays for each render. `@polotno/pptx-export` and
 `@polotno/image-export` also need no Chromium.
 
 ```bash

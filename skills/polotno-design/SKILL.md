@@ -5,7 +5,8 @@ description: >-
   Use for posters, social posts, ads, menus, slide decks, reports, proposals,
   catalogs, carousels, and animated or video designs. Also use for Polotno JSON,
   PNG, PDF, PowerPoint, GIF, or MP4 output, templates, brand rules, localization,
-  resizing, data-driven variants, and PDF, PSD, or PowerPoint import.
+  resizing, data-driven variants, and import of PDF, PSD, PowerPoint, InDesign,
+  Publisher, SVG, or Figma files.
 ---
 
 # Polotno design production
@@ -59,7 +60,7 @@ verbs and transports.
 | Animation, GIF, or video | `animation.md` |
 | Resize, localization, brand update, or bulk variants | `transformations.md` |
 | Print or PDF output | `print-pdf.md` |
-| PDF, PSD, PowerPoint, or SVG import | `import.md` |
+| PDF, PSD, PowerPoint, InDesign, Publisher, SVG, or Figma import | `import.md` |
 
 ## Create a new design
 

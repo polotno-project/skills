@@ -14,17 +14,20 @@ this skill never duplicates API reference.
 | `@polotno/pdf-import` | PDF → editable design | `import.md` |
 | `@polotno/psd-import` | PSD → editable design | `import.md` |
 | `@polotno/pptx-import` | PowerPoint → editable design | `import.md` |
+| `@polotno/idml-import` | InDesign IDML → editable design | `import.md` |
+| `@polotno/pub-import` | Publisher → editable design | `import.md` |
 | `@polotno/svg-import` | SVG/Figma → editable design (browser only) | `import.md` |
 | `@polotno/svg-export` | design → SVG | export option |
 | `@polotno/html-export` | design → HTML | export option |
+| `@polotno/email-export` | design → email HTML with live text | your own pipeline |
 | `@polotno/pptx-export` | design → editable PowerPoint | `render.js`, `pptx.md` |
-| `@polotno/video-export` | design → MP4 from a live store in a browser | embedded editors. `render.js` uses polotno-node |
+| `@polotno/video-export` | design → MP4 or WebM, in a browser or in Node.js with FFmpeg and no headless browser | embedded editors, your own pipeline. `render.js` uses polotno-node |
 
-Template variables, `bindings`, `fit`, and `focus` need `polotno` 4.22.1,
-`polotno-node` 3.19.1, `@polotno/pdf-export` 0.18, and `@polotno/pptx-export`
-0.14 or later. The scripts install these. An older editor drops them on save,
-and an older renderer prints each `{{name}}` as written.
+Format 6 needs `polotno` 4.23, `polotno-node` 3.20, `@polotno/pdf-export` 0.19,
+and `@polotno/pptx-export` 0.15 or later. The scripts install these. An editor
+or renderer from before 4.22 also drops template variables or prints each
+`{{name}}` as written.
 
 Hosted: the **Cloud Render API** (`api.polotno.com/api/renders`) renders
-design JSON to png/jpeg/pdf/gif/mp4/pptx server-side — see
+design JSON to png/jpeg/pdf/svg/html/pptx/gif/mp4 server-side — see
 `runtimes/backend.md` and `print-pdf.md`.

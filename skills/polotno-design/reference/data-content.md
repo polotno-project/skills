@@ -27,7 +27,8 @@ const segment = { type: 'line', x: x1, y: y1,
 ```
 
 **Parts of a whole.** Use a stacked bar: rects side by side, with widths from the
-shares. Polotno has no pie or arc figure. If the brief needs a pie, use an `svg`
+shares. Polotno has no pie-slice figure: `arc` is a
+fixed half circle. If the brief needs a pie, use an `svg`
 and say that it is flat in PowerPoint.
 
 Rules for every chart:
@@ -47,7 +48,8 @@ Use the native `table` element. It stays a real table in PowerPoint.
 {
   "id": "risk", "type": "table", "x": 96, "y": 260, "width": 1728, "height": 480,
   "rows": 2, "cols": 2, "colWidths": [0.7, 0.3], "rowHeights": [0.5, 0.5],
-  "fontSize": 30, "fontFamily": "Inter", "fill": "#0B2545", "cellPadding": 16,
+  "fontSize": 30, "fontFamily": "Inter", "fill": "#0B2545",
+  "cellPaddingTop": 12, "cellPaddingRight": 16, "cellPaddingBottom": 12, "cellPaddingLeft": 16,
   "borderColor": "#D5DCE5", "borderWidth": 1, "verticalAlign": "middle", "align": "left",
   "cells": [
     { "id": "h0", "type": "tablecell", "text": "Supplier", "fontWeight": "700", "fill": "#FFFFFF", "cellBackground": "#0B2545" },
@@ -60,7 +62,8 @@ Use the native `table` element. It stays a real table in PowerPoint.
 
 `cells` is a flat list, row by row, so it holds `rows × cols` entries.
 `colWidths` and `rowHeights` are fractions that sum to 1. A cell inherits from
-the table. Set a property on a cell only where it differs.
+the table. Set a property on a cell only where it differs. Each padding side
+defaults to 4.
 
 A table row grows when its text does not fit. `render` reports `table-overflow`
 with the height the table needs. Repair it in this order: shorten the text, widen

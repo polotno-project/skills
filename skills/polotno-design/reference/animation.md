@@ -79,7 +79,7 @@ Two pages, five seconds. It passes `validate` and `lint`.
 
 ```json
 {
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "width": 1080,
   "height": 1080,
   "fonts": [],

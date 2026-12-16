@@ -36,7 +36,16 @@ print features:
   (an ICC profile + identifier); PDF/X without an output intent is invalid.
 - `colorMode: 'cmyk'` (PDF/X-4 only) — vector colors convert to CMYK
   in-process. Raster images stay ICC-tagged RGB.
-- `spotColors: [{name, cmyk, overprint}]`.
+- `onCmykReport` — lists each color that could not stay CMYK, and each color
+  above `cmykInkLimit` (default 300%). Read it before you deliver.
+- `spotColors` — maps a design color to a named ink. `cmyk` is the fallback, from
+  0 to 1:
+
+  ```js
+  spotColors: {
+    'rgba(255,215,0,1)': { name: 'Gold Foil', cmyk: [0, 0.15, 0.5, 0], overprint: true }
+  }
+  ```
 - `includeBleed` — reads `page.bleed` from the design JSON; `cropMarkSize`.
 - `dpi`, `imagePpi` (default 300), `imageQuality`, `metadata`.
 
@@ -45,8 +54,8 @@ browser the CSP needs `wasm-unsafe-eval` (color conversion runs in wasm).
 
 ## Cloud Render API
 
-`POST https://api.polotno.com/api/renders?KEY=…` (paid). PDF-relevant
-options: `vector: true` (alpha — uses pdf-export server-side), `pdfx`,
+`POST https://api.polotno.com/api/renders?KEY=…` (billed per render). PDF-relevant
+options: `vector: true` (pdf-export, on the server), `pdfx`,
 `color: {space: 'CMYK', profile: 'FOGRA39' | 'USWebCoatedSWOP'}`,
 `includeBleed`, `dpiMetadata`, and with `vector: true` `spotColors` (spot
 inks, as in pdf-export) and `cropMarkSize`. CMYK is rejected for png/gif output.
@@ -60,6 +69,17 @@ inks, as in pdf-export) and `cropMarkSize`. CMYK is rejected for png/gif output.
 - **Bleed**: set `page.bleed` (px) in the design JSON and keep all
   must-not-crop content inside a safe margin; export with `includeBleed`
   (+ `cropMarkSize` when the printer wants marks).
+- **Exact CMYK**: a brand sheet that gives ink values goes in as
+  `device-cmyk(0% 80% 95% 0%)` in any color field. The vector PDF writes those
+  values unchanged. Shadows, blurred text, and filtered SVGs use an RGB preview.
+- **Foil, varnish, Pantone**: use one color that no other artwork uses, and map it
+  in `spotColors`. Text, figures, lines, and SVG can carry a spot ink. Blurred
+  text and a filtered SVG cannot, and the export stops.
+- **Cut line**: draw the path as a stroke with no fill, in its own color. Map that
+  color to the ink name the cutter reads, often `CutContour`, with
+  `overprint: true`.
+- PDF/X-1a rejects a page that has both a spot color and transparency, such as
+  opacity or a shadow. Use PDF/X-4 there.
 - Ask the printer what they need (plain PDF vs PDF/X, profile) before
   choosing options — don't default to PDF/X.
 
@@ -67,4 +87,3 @@ inks, as in pdf-export) and `cropMarkSize`. CMYK is rejected for png/gif output.
 
 - Vector or CMYK PDF from polotno-node — its PDF is raster, always.
 - CMYK png/gif — no path supports it.
-- IDML *import* — no supported path.

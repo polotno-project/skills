@@ -62,7 +62,7 @@ const designPath = path.resolve(file);
 const dependencyFingerprint = ensureDependencies();
 
 const EMPTY_DESIGN = {
-  schemaVersion: 5,
+  schemaVersion: 6,
   width: 1080,
   height: 1080,
   fonts: [],

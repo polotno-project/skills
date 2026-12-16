@@ -26,7 +26,7 @@ function run(script, args, env = {}) {
 const rules = (issues) => new Set(issues.map((item) => item.rule));
 const page = (children, extra = {}) => ({ id: 'p', background: '#ffffff', children, ...extra });
 const lintPage = (children, options, pageExtra, root = {}) =>
-  lintDesign({ schemaVersion: 5, width: 1000, height: 1000, pages: [page(children, pageExtra)], ...root }, ['Inter'], options);
+  lintDesign({ schemaVersion: 6, width: 1000, height: 1000, pages: [page(children, pageExtra)], ...root }, ['Inter'], options);
 const text = (extra = {}) => ({
   id: 'text',
   type: 'text',
@@ -84,7 +84,7 @@ async function main() {
   );
 
   const source = {
-    schemaVersion: 5,
+    schemaVersion: 6,
     width: 1080,
     height: 1080,
     unknownRootProperty: 'remove only in explicit output',
@@ -146,7 +146,7 @@ async function main() {
   assert.equal(JSON.parse(nullLint.stdout).errors[0].rule, 'json-shape');
 
   const malformedArraysFile = write('malformed-arrays.json', {
-    schemaVersion: 5,
+    schemaVersion: 6,
     fonts: {},
     pages: {}
   });
@@ -170,7 +170,7 @@ async function main() {
   );
 
   const badDesign = {
-    schemaVersion: 5,
+    schemaVersion: 6,
     width: 100,
     height: 100,
     dpi: 300,
@@ -282,6 +282,14 @@ async function main() {
     true
   );
 
+  // Cell padding takes space on its own side. The old cellPadding sets all four.
+  const tall = { id: 'b', type: 'tablecell', text: 'Two words here now' };
+  const paddedFit = (extra) => rules(lintPage([table([cell('a', 'A'), tall], extra)]).warnings).has('text-fit');
+  assert.equal(paddedFit({ cellPaddingLeft: 4 }), false);
+  assert.equal(paddedFit({ cellPaddingLeft: 90 }), true);
+  assert.equal(paddedFit({ cellPaddingBottom: 60 }), true);
+  assert.equal(paddedFit({ cellPadding: 4, cellPaddingLeft: 90 }), false);
+
   // Text sizing.
   const longText = 'Long text '.repeat(40);
   assert.equal(rules(lintPage([text({ text: longText })]).warnings).has('text-fit'), true);
@@ -294,6 +302,8 @@ async function main() {
     true
   );
   assert.equal(rules(lintPage([text({ textOverflow: 'fit' })]).warnings).has('fit-floor'), true);
+  assert.equal(rules(lintPage([text({ paddingTop: 10, paddingBottom: 10 })]).warnings).has('text-fit'), false);
+  assert.equal(rules(lintPage([text({ paddingTop: 40, paddingBottom: 40 })]).warnings).has('text-fit'), true);
   assert.equal(rules(lintPage([text({ text: longText, maxLines: 2 })]).warnings).has('text-fit'), false);
   assert.equal(
     textFitWarning({ text: '<p><strong>Short</strong></p>', width: 300, height: 60, fontSize: 40 }),
@@ -356,8 +366,13 @@ async function main() {
   // A template's declared palette wins over the colors its pages happen to use.
   const declared = { custom: { brand: { colors: ['#ffffff', '#123456', '#13a89e'], fonts: ['Inter'] } }, pages: [page([text({ fill: '#123456' })])] };
   assert.deepEqual(lintPage([text({ fill: '#13A89E' })], { brand: declared }).errors, []);
+  // A CMYK brand color matches itself in any spacing, and nothing else.
+  const inks = { colors: ['#ffffff', 'device-cmyk(0% 80% 95% 0%)'], fonts: ['Inter'] };
+  const inkErrors = (fill) => rules(lintPage([text({ fill })], { brand: inks }).errors).has('brand-color');
+  assert.equal(inkErrors('device-cmyk(0%  80% 95% 0% / 0.5)'), false);
+  assert.equal(inkErrors('device-cmyk(0% 70% 95% 0%)'), true);
   const brandFile = write('brand.json', brand);
-  const brandedFile = write('branded.json', { schemaVersion: 5, pages: [page([text({ fill: '#ff0000' })])] });
+  const brandedFile = write('branded.json', { schemaVersion: 6, pages: [page([text({ fill: '#ff0000' })])] });
   assert.equal(run('lint.js', [brandedFile, '--brand', brandFile]).status, 1);
   assert.equal(run('lint.js', [brandedFile]).status, 0);
 
@@ -384,6 +399,14 @@ async function main() {
   assert.equal(losses(figure({ blurEnabled: true, blurRadius: 4 })).length, 1);
   assert.equal(losses({ id: 's', type: 'svg', x: 0, y: 0, width: 9, height: 9, src: 'data:x' }).length, 1);
   assert.equal(losses(text({ animations: [animation('enter', 'count')], text: '100' })).length, 1);
+  assert.match(losses(text({ curveEnabled: true }))[0].message, /picture/);
+  assert.equal(losses(text({ backgroundEnabled: true })).length, 1);
+  assert.equal(losses(text({ backgroundEnabled: true, backgroundShape: 'box' })).length, 0);
+  assert.equal(losses(text({ blurEnabled: true, blurRadius: 4 })).length, 1);
+  assert.equal(
+    losses({ id: 'l', type: 'line', x: 0, y: 0, width: 9, height: 2, color: 'linear-gradient(90deg, #000 0%, #fff 100%)' }).length,
+    1
+  );
   assert.equal(rules(lintPage([figure({ subType: 'blob1' })]).warnings).has('pptx-loss'), false);
   assert.equal(rules(lintPage([text()], pptx, { width: 800 }).errors).has('pptx-page-size'), true);
   assert.equal(rules(lintPage([text()], pptx).warnings).has('pptx-fonts'), true);
@@ -446,10 +469,13 @@ async function main() {
   const capped = overflowProbe({ pages: [page([text({ id: 'capped', height: 500, fontSize: 40, lineHeight: 1, maxLines: 2 })])] });
   assert.deepEqual(capped.checks.get('capped'), { kind: 'text-cut', limit: 80 });
   assert.equal(capped.probe.pages[0].children[0].height, 1);
+  // The measured height includes the padding.
+  const padded = text({ id: 'padded', height: 500, fontSize: 40, lineHeight: 1, maxLines: 2, paddingTop: 30, paddingBottom: 10 });
+  assert.equal(overflowProbe({ pages: [page([padded])] }).checks.get('padded').limit, 120);
 
   // Templates. Slots are template variables, and each page is filled on its own.
   const template = {
-    schemaVersion: 5,
+    schemaVersion: 6,
     width: 1000,
     height: 1000,
     custom: { brand },
@@ -480,6 +506,10 @@ async function main() {
   const slots = Object.fromEntries(summary[0].slots.map((slot) => [slot.name, slot]));
   assert.deepEqual(Object.keys(slots).sort(), ['data', 'photo', 'subtitle', 'title']);
   assert.equal(slots.title.maxChars > 0, true);
+  const roomy = structuredClone(template);
+  Object.assign(roomy.pages[0].children[0], { paddingLeft: 100, paddingRight: 100 });
+  const [roomyLayout] = await describeLayouts(roomy);
+  assert.equal(roomyLayout.slots.find(({ name }) => name === 'title').maxChars < slots.title.maxChars, true);
   assert.equal(slots.subtitle.default, 'Default subtitle');
   assert.deepEqual([slots.photo.type, slots.photo.fit], ['image', 'cover']);
   assert.deepEqual([slots.data.rows, slots.data.cols], [2, 2]);
@@ -536,7 +566,7 @@ async function main() {
 
   // Merged cells keep pointing at their anchor through both renames.
   const mergedTemplate = {
-    schemaVersion: 5,
+    schemaVersion: 6,
     pages: [
       page(
         [
@@ -570,12 +600,12 @@ async function main() {
   assert.equal(nullCell.design.pages[0].children.find((node) => node.type === 'table').cells[1].text, '');
 
   // Dotted names read nested data.
-  const nested = await buildDesign({ schemaVersion: 5, pages: [page([text({ text: '{{user.city}}' })], { id: 'one' })] }, { pages: [{ layout: 'one', slots: { 'user.city': 'London' } }] });
+  const nested = await buildDesign({ schemaVersion: 6, pages: [page([text({ text: '{{user.city}}' })], { id: 'one' })] }, { pages: [{ layout: 'one', slots: { 'user.city': 'London' } }] });
   assert.deepEqual(nested.errors, []);
   assert.equal(nested.design.pages[0].children[0].text, 'London');
 
   // Template variables: a token that prints as written fails lint.
-  const tokenDesign = (root) => ({ schemaVersion: 5, pages: [page([text({ text: 'Hi {{name}}' })])], ...root });
+  const tokenDesign = (root) => ({ schemaVersion: 6, pages: [page([text({ text: 'Hi {{name}}' })])], ...root });
   const unfilled = run('lint.js', [write('unfilled.json', tokenDesign())]);
   assert.equal(unfilled.status, 1);
   assert.equal(rules(JSON.parse(unfilled.stdout).errors).has('variable-unfilled'), true);
@@ -627,6 +657,10 @@ async function main() {
   const tableDesign = { schemaVersion: CURRENT_SCHEMA_VERSION, width: 1920, height: 1080, pages: [page([tableExample])] };
   assert.equal(validateDesign(tableDesign, { mode: 'partial' }).valid, true);
   assert.deepEqual(lintDesign(tableDesign, ['Inter']).errors, []);
+  const buttonExample = JSON.parse(fenced('design-format.md').find((body) => body.includes('"backgroundShape"')));
+  const buttonDesign = { schemaVersion: CURRENT_SCHEMA_VERSION, width: 1080, height: 1080, pages: [page([buttonExample])] };
+  assert.equal(validateDesign(buttonDesign, { mode: 'partial' }).valid, true);
+  assert.deepEqual(lintDesign(buttonDesign, ['Inter'], { target: 'pptx' }).warnings.map((item) => item.rule), ['pptx-fonts']);
   const planExample = JSON.parse(fenced('templates-brand.md').find((body) => body.includes('"layout"')));
   assert.equal(planExample.pages.length, 3);
 
@@ -642,7 +676,7 @@ async function renderSmokeTests() {
   const fits = text({ id: 'fits', height: 100, width: 900 });
   const overflows = text({ id: 'overflows', text: 'Long text '.repeat(60), height: 60 });
   const design = {
-    schemaVersion: 5,
+    schemaVersion: 6,
     width: 1000,
     height: 600,
     fonts: [],
@@ -677,6 +711,16 @@ async function renderSmokeTests() {
   const pptx = render([out('deck.pptx')]).report;
   assert.equal(pptx.slides.length, 2);
   assert.equal(pptx.slides[0].pictures, 0);
+  // A dropped effect names its element. Two padded lines fit a cap of two.
+  const badge = text({
+    id: 'badge', text: 'One\nTwo', height: 200, maxLines: 2, blurEnabled: true, blurRadius: 3,
+    backgroundEnabled: true, backgroundShape: 'box', paddingTop: 40, paddingBottom: 40
+  });
+  const badgeFile = write('badge.json', { ...design, pages: [page([badge])] });
+  const badgeRun = run('render.js', [badgeFile, out('badge.pptx')]);
+  const dropped = JSON.parse(badgeRun.stdout).warnings.find(({ code }) => code === 'TEXT_FILTERS_DROPPED');
+  assert.equal(dropped.details.elementId, 'badge');
+  assert.deepEqual(JSON.parse(run('render.js', [badgeFile, out('badge.png')]).stdout).overflow, []);
 
   // --page selects one page in every format, and a wrong id stops the run.
   assert.equal(render([out('page.pptx'), '--page', 'second']).report.slides.length, 1);
