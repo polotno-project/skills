@@ -43,8 +43,9 @@ Every editor needs the user's own Polotno API key. Look for one in the project
 (an env file, an existing `createStore` call). If there is none, ask the user
 for it before you write the editor, and tell them how to get it:
 
-1. No account: request a free 30-day trial, no credit card, at
-   https://polotno.com/sdk/get-started. The invite arrives by email.
+1. No account: request a free 30-day trial at
+   https://polotno.com/sdk/get-started?utm_source=polotno-sdk-skill (no credit
+   card). The invite arrives by email.
 2. Sign in at https://polotno.com/my-account, open **API & Usage**, enter
    `http://localhost:*` as the domain (it covers every local port) and click
    **Create browser key**.
@@ -159,7 +160,7 @@ curl -s https://polotno.com/api/skills/feedback \
   -H 'Content-Type: application/json' --data-binary @- <<'EOF'
 {
   "skill": "polotno-sdk",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "file": "capabilities.md",
   "quote": "the instruction, word for word, or empty if it is missing",
   "problem": "what happened instead",
