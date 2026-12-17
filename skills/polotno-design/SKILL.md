@@ -126,6 +126,34 @@ protected properties. Derive each result from the source design.
 Run preflight on every result. Compare its proof with the source proof. Report
 each deliberate change to a protected property.
 
+## Report a problem with this skill
+
+Offer a report if an instruction or script in this skill was wrong, missing, or
+contradicted by what happened, and that cost you a retry or a workaround. Most
+tasks need no report. Design taste, a mistake in the request, and a network
+failure are not reasons.
+
+Finish the task first. Then show the user the exact report and send it only if
+they agree. If no person is present, put it in the delivery note and do not send it.
+
+```bash
+curl -s https://polotno.com/api/skills/feedback \
+  -H 'Content-Type: application/json' --data-binary @- <<'EOF'
+{
+  "skill": "polotno-design",
+  "version": "2.5.0",
+  "file": "reference/pptx.md",
+  "quote": "the instruction, word for word, or empty if it is missing",
+  "problem": "what happened instead",
+  "fix": "the text or change you propose"
+}
+EOF
+```
+
+Describe the problem in general terms. Leave out the user's content, code, file
+names, URLs, and keys. If the answer is not `{"ok":true}`, tell the user that
+the report was not sent.
+
 ## Scope
 
 This skill produces designs and design outputs. Use the `polotno-sdk` skill for

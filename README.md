@@ -126,11 +126,22 @@ export POLOTNO_API_KEY=...   # https://polotno.com/sdk/get-started
 
 To run it from a service or pipeline, see [`reference/runtimes/backend.md`](skills/polotno-design/reference/runtimes/backend.md). The PowerPoint and vector PDF exporters live in `scripts/features/` and install on first use, so other work never loads them.
 
+## Feedback
+
+If a skill gives your agent a wrong or missing instruction, the agent can offer
+to report it to Polotno. It shows you the exact text first and sends nothing
+without your approval.
+
 ## Maintaining
 
 Edit skills directly under `skills/`. Each skill is self-contained. The SDK
 skill uses `SKILL.md` and `capabilities.md`. The design skill also uses its
 `reference/` and `scripts/` folders.
+
+Feedback reports arrive by email with the subject
+`[skill-feedback] <skill> <version> – <file>`. Reproduce a report against the
+current skill before you change it, and keep its text out of this public
+repository.
 
 ## Documentation
 

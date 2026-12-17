@@ -57,6 +57,13 @@ const versions = new Map([
   [files.codexPlugin, codexPlugin.version],
 ]);
 
+// `npx skills` installs a skill without the plugin manifests, so each skill
+// carries the version that its feedback report sends.
+for (const skill of ['polotno-design', 'polotno-sdk']) {
+  const path = `skills/${skill}/SKILL.md`;
+  versions.set(path, readFileSync(path, 'utf8').match(/"version": "([^"]*)"/)?.[1]);
+}
+
 if ([...new Set(versions.values())].length !== 1) {
   const details = [...versions].map(([path, version]) => `${path}: ${version}`).join('\n');
   throw new Error(`Plugin versions do not match:\n${details}`);
