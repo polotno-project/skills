@@ -2,7 +2,14 @@
 
 Agent skills for **Polotno** — installable knowledge packs that teach your AI assistant (Claude Code, Cursor, Codex, Copilot, Windsurf, and more) how to build with Polotno SDK and how to generate Polotno designs.
 
-Quickest start — paste this into any agent:
+To build with Polotno, open your app in a coding agent and paste this request.
+The agent inspects the project and confirms any open decisions about the workflow.
+
+```
+Read https://polotno.com/skills/sdk.md and follow it.
+```
+
+To create a design, use the design skill.
 
 ```
 Read https://polotno.com/skills/design.md and follow it.
@@ -12,7 +19,7 @@ Read https://polotno.com/skills/design.md and follow it.
 
 | Skill | What it does | Use it when |
 |-------|--------------|-------------|
-| **polotno-sdk** | Polotno SDK development assistant for APIs, React components, customization, and live documentation search | You embed or customize a Polotno editor |
+| **polotno-sdk** | Adapts Polotno to your stack, checks current docs and examples against your installed versions, and verifies the workflow | You integrate, customize, or troubleshoot an editor or rendering pipeline |
 | **polotno-design** | Design production through the best available Polotno runtime. It produces editable JSON, makes visual proofs, exports PNG, PDF, PowerPoint, GIF, or MP4, and creates data variants. | You want the agent to create posters, social posts, ads, slide decks, reports, carousels, animated designs, or print PDFs |
 
 Both skills live in [`skills/`](skills/), one folder per skill with a `SKILL.md` entry point.
@@ -114,7 +121,10 @@ For another MCP-compatible agent, add the server to its MCP configuration:
 }
 ```
 
-Without it, the skill falls back to fetching https://polotno.com/docs directly.
+Without it, the skill reads [Markdown docs](https://polotno.com/llms.txt) directly.
+It checks [release notes](https://polotno.com/changelog) for new features and
+searches the [live example catalog](https://polotno.com/docs/examples/manifest.json)
+for combined workflows. Updating the installed skill remains a separate step.
 
 ## Notes on the design skill
 
@@ -128,9 +138,10 @@ To run it from a service or pipeline, see [`reference/runtimes/backend.md`](skil
 
 ## Feedback
 
-If a skill gives your agent a wrong or missing instruction, the agent can offer
-to report it to Polotno. It shows you the exact text first and sends nothing
-without your approval.
+Both skills can offer to report incorrect or missing instructions. The SDK
+skill also covers documentation gaps, reproducible Polotno bugs and missing
+features. The agent shows you the exact report and asks for your approval
+before sending it to Polotno. Unattended SDK runs leave the draft unsent.
 
 ## Maintaining
 
@@ -138,10 +149,12 @@ Edit skills directly under `skills/`. Each skill is self-contained. The SDK
 skill uses `SKILL.md` and `capabilities.md`. The design skill also uses its
 `reference/` and `scripts/` folders.
 
-Feedback reports arrive by email with the subject
-`[skill-feedback] <skill> <version> – <file>`. Reproduce a report against the
-current skill before you change it, and keep its text out of this public
-repository.
+Feedback arrives by email under `[skill-feedback]`. SDK reports include
+`SDK bug` or `SDK feature request` in the subject. Documentation reports
+include `Docs` and the public page path. The subject version
+identifies the skill. Look in the body for the affected SDK version.
+Verify reports against the relevant release and keep their text out of
+this public repository.
 
 ## Documentation
 

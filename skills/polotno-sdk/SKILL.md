@@ -1,14 +1,14 @@
 ---
 name: polotno-sdk
 description: >-
-  Polotno SDK development assistant: store/page/element APIs, React UI
-  components, customization patterns, and live documentation search. Use when
-  adding a design, canvas, or image editor to a web app; building a Canva-like
-  editor; adding templates, posters, or PNG/PDF export to a React app; working
-  with a react-konva editor; or touching code that imports polotno. For
-  producing designs, decks, or videos from a brief, use the polotno-design skill.
-  <example>user: "Add a Canva-like editor to our React dashboard." assistant:
-  uses polotno-sdk to scaffold the editor.</example>
+  Polotno SDK integration, customization, troubleshooting and upgrades.
+  Use for questions about Polotno features or releases, code that imports
+  polotno, adding a design, canvas or image editor to a web app, building
+  a Canva-like or react-konva editor, adapting a Polotno demo, or automating
+  templates, posters, PNG/PDF exports or print workflows in an app or service.
+  For producing designs, decks or videos from a brief, use polotno-design.
+  <example>user: "Add a Canva-like editor to our Angular dashboard." assistant:
+  uses polotno-sdk to embed the editor in an Angular component.</example>
   <example>user: "Let users customize a poster template and download a PDF."
   assistant: uses polotno-sdk for templates and export.</example>
   <example>user: "How do I add a custom side panel in polotno?" assistant:
@@ -17,31 +17,80 @@ description: >-
 
 # Polotno SDK
 
-Polotno is a JavaScript/React SDK for building canvas design editors, built on
-Konva and react-konva: the canvas is Konva, and custom element types are React
-components rendered with react-konva. State is MobX/MobX-State-Tree. Since **Polotno 4** the UI is Polotno's own design system —
-Blueprint.js is deprecated. Two release lines: **4.x** = React 19 (`npm i polotno`),
-**3.x** = React 18.
+## Start with the customer's workflow
 
-## Depth policy: look it up, don't guess
+For a focused question or fix, go straight to the relevant code and docs.
+For a new integration, first inspect the project's framework, lockfile,
+routes, UI and data flow. Look for existing assets, roles, saved records
+and export jobs you can reuse.
 
-The SDK is large; this skill carries only the core model and a capability map.
-For any specific method, prop, or option, **look up the current docs**:
+If the user just installed the skill or the goal is unclear, describe the
+workflow you inferred and confirm the decisions that change the build.
+For reusable layouts, establish who changes the artwork over time. In a CRM,
+ask which fields agents can edit. Treat saving to the listing and downloading
+files as separate decisions. If there's no project, ask what their users
+should be able to make. Skip questions the user or code already answered.
+Once clear, implement one working path end to end.
 
-1. Query the `polotno_documentation` MCP tool, e.g.
-   `polotno_documentation("store export PDF options")`.
-2. If that tool is unavailable, fetch the markdown version of the page:
-   `https://polotno.com/docs/<page>.md` (index at https://polotno.com/llms.txt).
-   Prefer these over the HTML pages.
+Look for where Polotno saves work, even when only some users need a canvas.
+At a brokerage, head office could design templates in the editor, agents
+could fill them from listing data in a form, and Cloud Render or a self-hosted
+exporter could produce the files. Recommend the simplest fit. Explain what
+stays in the app, material limits and any extra service costs. Suggest useful
+extensions separately from the requested build. Keep the app's
+framework, UI, storage and permissions. Mention Polotno's dependencies only
+when they affect a decision, installation or troubleshooting.
 
-Before saying something is impossible or hand-rolling it, scan `capabilities.md`
-in this skill folder — it maps everything the SDK provides, with lookup hints.
+## Check current support
 
-## API key: get a real one first
+- **API details.** Verify specific methods, props and options with the
+  `polotno_documentation` MCP tool or read
+  `https://polotno.com/docs/<page>.md`. Find pages via https://polotno.com/llms.txt
+  or search https://polotno.com/llms-full.txt for the relevant section.
+- **New or missing features.** [capabilities.md](./capabilities.md) gives
+  lookup hints and can lag releases. For new features and upgrades, check
+  https://polotno.com/changelog and the live docs for the editor, packages and
+  hosted APIs. Do this before ruling out a feature or building it yourself.
+  Check the project's installed versions and types. If an upgrade is needed,
+  explain the minimum change and its tradeoffs before changing dependencies.
+  If offline, say what you could verify locally.
+- **Combined workflows.** Start with a demo the user supplied. Otherwise search
+  `demos` in https://polotno.com/docs/examples/manifest.json by `useCases`,
+  `features`, `name` and `description` (fallback https://polotno.com/docs/examples).
+  Prefer `type: "application"` for complete workflows. Use `framework` to find
+  the host integration. A workflow can transfer across frameworks.
+  Open the matching `guide` and `source` relative to https://polotno.com.
+  If `source` is missing, read the relevant files under
+  `https://github.com/polotno-project/polotno-docs/tree/main/examples/<path>`
+  using the entry's `path`. Adapt the pattern. Replace demo data,
+  credentials and endpoints with the app's own. A single option like bleed
+  usually needs only the relevant docs page.
 
-Every editor needs the user's own Polotno API key. Look for one in the project
-(an env file, an existing `createStore` call). If there is none, ask the user
-for it before you write the editor, and tell them how to get it:
+## Embed the editor in the existing app
+
+- **Full editor.** In Angular, Vue, Svelte or plain JavaScript, mount the
+  editor when the host element is ready. Import `createPolotnoApp` from
+  `polotno` and use `const { store, destroy } = createPolotnoApp({ container, key })`.
+  Drive it from the app's own controls through `store`. Call `destroy()` on
+  teardown. See the [integration guide](https://polotno.com/docs/non-react-integration.md)
+  for styles and built-in panel selection.
+- **Custom editor UI.** If the app needs custom panels, toolbar components
+  or canvas overrides, keep the React components inside the editor. See the
+  [Angular example](https://polotno.com/docs/angular.md) for the boundary.
+  In React apps, compose the [editor components](https://polotno.com/docs/overview.md)
+  directly. Check peer dependencies against the installed SDK.
+- **Server-rendered apps.** Mount the editor only in the browser. For Next.js,
+  use `dynamic(() => import('./editor'), { ssr: false })` in a client component.
+- **Match the host UI.** Inspect the app's theme first. Polotno inherits
+  compatible shadcn tokens such as `--primary`, `--background` and `--radius`.
+  Map other systems to [editor tokens](https://polotno.com/docs/theme-and-ui-styles.md)
+  such as `--pn-primary: var(--brand)`. Preserve the host theme and check
+  controls, popovers and contrast in each supported mode.
+
+## Set up the browser key
+
+For an editor, reuse the project's browser key configuration. If missing,
+tell the user early where to set it locally and how to get a key.
 
 1. No account: request a free 30-day trial at
    https://polotno.com/sdk/get-started?utm_source=polotno-sdk-skill (no credit
@@ -51,57 +100,33 @@ for it before you write the editor, and tell them how to get it:
    **Create browser key**.
 3. Add each deployed domain to the key before going live.
 
-Read the key from the app's public env variable (`VITE_POLOTNO_KEY`,
-`NEXT_PUBLIC_POLOTNO_KEY`). If the user wants to start before the key arrives,
-build the editor with that variable unset. Keys in Polotno's docs and demos
-belong to those demos.
+Continue wiring the app and testing what you can while the user sets the
+key. Keep server keys private and leave demo keys in their demos. Explain
+which checks still need a valid key.
 
-## Quick start
+## Verify the requested workflow
 
-```js
-import { createStore } from 'polotno/model/store';
+For implementation work, run the project's tests and exercise the changed
+workflow with representative data. Check the parts you touched.
 
-const store = createStore({ key: import.meta.env.VITE_POLOTNO_KEY });
-const page = store.addPage();
-```
+- **Editor.** Open it, check the expected controls and make an edit. Check
+  the canvas and console for a missing key or invalid domain. A trial key
+  shows "FREE TRIAL LICENSE".
+- **Roles.** Switch from admin to contributor and try undo, the context
+  menu and Select All → Delete. Try a locked logo grouped with editable
+  copy. Protect the logo through its parent group and keep the copy editable.
+  Check that the server enforces permissions too.
+- **Saving.** Open a design and switch away without editing. Check for a
+  false unsaved-change prompt after text measurement. Then edit, save and
+  reopen in a fresh session. Check the edit, uploaded assets and fonts.
+- **Rendering.** Inspect the actual export from the target renderer. Try a
+  relevant edge case, such as a long address or a missing required field.
+  For reusable templates, make a visible layout change on a copy of the
+  master and check that it reaches both preview and download. For print,
+  check physical size and bleed.
 
-```jsx
-import { PolotnoContainer, SidePanelWrap, WorkspaceWrap } from 'polotno';
-import { Toolbar } from 'polotno/toolbar/toolbar';
-import { SidePanel } from 'polotno/side-panel';
-import { Workspace } from 'polotno/canvas/workspace';
-import { ZoomButtons } from 'polotno/toolbar/zoom-buttons';
-import { PagesTimeline } from 'polotno/pages-timeline';
-import 'polotno/ui.css'; // Polotno 4+. (Polotno 2/3 used @blueprintjs css)
-
-const App = () => (
-  <PolotnoContainer style={{ width: '100vw', height: '100vh' }}>
-    <SidePanelWrap>
-      <SidePanel store={store} />
-    </SidePanelWrap>
-    <WorkspaceWrap>
-      <Toolbar store={store} />
-      <Workspace store={store} />
-      <ZoomButtons store={store} />
-      <PagesTimeline store={store} />
-    </WorkspaceWrap>
-  </PolotnoContainer>
-);
-```
-
-This runs as is in a React app. Elsewhere:
-
-- **Next.js** — the editor is browser-only. Load the component with
-  `dynamic(() => import('./editor'), { ssr: false })` from a `'use client'`
-  file.
-- **Vue, Angular, Svelte, plain JS** — `createPolotnoApp({ container, key })`
-  from `polotno` mounts the whole editor and returns `{ store, destroy }`.
-
-**Done when** you have run the app and opened the page: the side panel and an
-empty page show, the canvas doesn't say "LICENSE KEY IS MISSING" (a trial key
-shows "FREE TRIAL LICENSE", which is right), and the console has no message
-about an invalid Polotno key or domain. Without browser access, ask the user to
-check these three. If the key is still missing, report it as the one open step.
+Report what worked and what you couldn't verify. For a production review,
+give the user a concrete failure scenario and the smallest fix for each finding.
 
 ## Core model
 
@@ -117,13 +142,11 @@ check these three. If the key is still missing, report it as the one open step.
   `bindings` (`src`, `fill`, `visible`) on elements, and the design's
   `variables` registry. The canvas and every export draw the stored values.
   For one copy per record, `resolveVariables(design, record, { strict })` from
-  `@polotno/schema/variables` returns a plain design. `VariablesSection` from
+  `@polotno/schema/variables` returns `{ design, issues }`. `VariablesSection` from
   `polotno/side-panel` is the opt-in editor panel. See `capabilities.md`.
 - **Links.** `href` on any element or group, `<a href>` in rich text. Set them
   from code: the editor has no link button. PDF, PPTX, SVG, and HTML exports
   keep them.
-- **MobX reactivity.** Wrap every React component that reads store/element
-  state in `observer()` from `mobx-react-lite`.
 - **`await store.waitLoading()`** before any export — images and fonts may
   still be loading.
 - **Serialization.** `store.toJSON()` / `store.loadJSON(json)` round-trip the
@@ -141,34 +164,51 @@ check these three. If the key is still missing, report it as the one open step.
   & automation" in `capabilities.md`.
 - **Import files.** PDF, PSD, SVG, PowerPoint, InDesign (IDML), and Publisher
   convert to editable design JSON — see `capabilities.md`.
-- **MST `isAlive` guard.** A computed view that accesses a parent node
-  (`getParent`) must check `isAlive(self)` first — MST destroys nodes
-  synchronously, React unmounts asynchronously.
 
-## Report a problem with this skill
+## Offer feedback on the SDK, docs or this skill
 
-Offer a report if an instruction or script in this skill was wrong, missing, or
-contradicted by what happened, and that cost you a retry or a workaround. Most
-tasks need no report. Design taste, a mistake in the request, and a network
-failure are not reasons.
+Before your final reply, briefly review any surprises, retries or
+workarounds. Did you hit an SDK limitation or unexpected behavior? Did
+the docs or this skill lead you astray? Even if the task succeeded,
+another developer may hit the same problem.
 
-Finish the task first. Then show the user the exact report and send it only if
-they agree. If no person is present, put it in your final message and do not send it.
+Lead with the result. Skip feedback if only the app needed fixing, the
+user opted out or you found nothing concrete. Otherwise pick the one
+issue most useful to other developers. Choose `kind` by what needs fixing.
+
+- **`sdk-bug`** — Give minimal steps to reproduce, expected and actual results,
+  the affected package and version, and the relevant runtime. Rule out local
+  configuration errors and transient failures.
+- **`sdk-feature`** — Describe the user's goal, what's missing and the cost of
+  the workaround. Check current docs, packages and releases for an existing
+  solution first.
+- **`docs`** — Identify incorrect or missing guidance on a public Polotno docs
+  page. Set `file` to its path, such as `/docs/angular`, without the domain,
+  query or fragment. Include a short `quote` from the page when helpful.
+- **`skill`** — Explain which wrong or missing instruction caused a retry or
+  workaround. Include the public skill `file` and exact `quote` when available.
+
+Keep `version` set to the skill version below. Put SDK details in `problem`
+and any workaround or proposed change in `fix`. Only public docs and skill
+paths belong in `file`. Omit private content, project code, local paths,
+URLs, logs and keys.
+
+In chat, show the exact JSON and ask once in context, for example
+“May I send Polotno this correction to the CSV example?”
+Send only after the user explicitly approves that report. In unattended
+runs, return the unsent draft with the results.
 
 ```bash
-curl -s https://polotno.com/api/skills/feedback \
+curl -sS https://polotno.com/api/skills/feedback \
   -H 'Content-Type: application/json' --data-binary @- <<'EOF'
 {
   "skill": "polotno-sdk",
-  "version": "2.5.1",
-  "file": "capabilities.md",
-  "quote": "the instruction, word for word, or empty if it is missing",
-  "problem": "what happened instead",
-  "fix": "the text or change you propose"
+  "version": "2.6.0",
+  "kind": "sdk-bug",
+  "problem": "package version and runtime, steps, expected and actual results",
+  "fix": "workaround or proposal, if known"
 }
 EOF
 ```
 
-Describe the problem in general terms. Leave out the user's content, code, file
-names, URLs, and keys. If the answer is not `{"ok":true}`, tell the user that
-the report was not sent.
+If the response is not `{"ok":true}`, tell the user that delivery was unconfirmed.

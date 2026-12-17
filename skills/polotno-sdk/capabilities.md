@@ -9,6 +9,8 @@ feature exists, then look up details via the `polotno_documentation` MCP tool
 `PolotnoContainer` + `SidePanelWrap`/`WorkspaceWrap` layout; `Workspace`
 (canvas), `Toolbar`, `SidePanel`, `PagesTimeline`, `ZoomButtons`. Each is
 independently replaceable — you can use only the canvas and build the rest.
+For custom React controls that read store or element state, use `observer()`
+from `mobx-react-lite` so the controls update with the design.
 *Ask: "Workspace component props".*
 
 ## Side panel customization
@@ -43,11 +45,15 @@ or `--pn-*` to scope to the editor only); dark mode via `dark` class or
 
 - Pages: add, clone, select, reorder, delete; per-page size, background,
   `duration` (for video), bleed with per-side overrides.
-- Canvas size: `store.setSize(w, h, useMagicResize)` — magic resize rescales
-  content; units (`px/pt/mm/cm/in`) + dpi for print UI.
+- **Canvas size.** `store.setSize(w, h, true)` rescales the current layout.
+  For format presets, test a round trip. Repeated resizes can shrink the
+  artwork. Keep an editable master or position each format separately.
+  For print, set units (`px/pt/mm/cm/in`) and dpi.
 - Selection (`selectedElements`, `selectElements`), grouping, z-order,
   `getElementById`, `deleteElements`.
 - History: `store.history.undo()/redo()`, `canUndo/canRedo`.
+- **New project.** When reusing a store, verify that old audio, metadata
+  and undo history are gone. `store.clear()` can leave audio behind.
 - Roles: `store.setRole('user' | 'admin' | 'viewer')` for read-only or admin UIs.
 - Tools: `store.setTool('draw')` freehand drawing with stroke options.
 - UI state: open side panels, zoom (`setScale`), rulers, bleed, distance guides.
@@ -100,10 +106,16 @@ data.
   (`TextVariables`).
 - **Fill from data** — `@polotno/schema/variables`, browser and Node.
   `resolveVariables(design, record, { strict })` returns `{ design, issues }`:
-  a plain design for any renderer, and what was missing or mistyped. A missing
-  value keeps its token; `strict: true` throws `VARIABLES_INVALID`. A Cloud
-  Render job takes `variables` and `strict` instead. `getVariables(design)`
-  lists the fields, for forms and CSV headers.
+  a plain design for any renderer, and what was missing or mistyped. Each
+  record replaces stored variable values. Include required fields on every
+  row, even if they have defaults. Defaults can cover omitted optional
+  fields such as a shared brand color. With `strict: true`, missing required
+  fields or type mismatches throw `VARIABLES_INVALID`. A Cloud
+  Render job takes `variables` and `strict` instead.
+- **Forms and CSV headers.** `getVariables(design).variables` can include
+  unused entries. To show only active fields, filter by `usages.length > 0`.
+  Strict mode still checks unused required fields. If checkout should ignore
+  them, filter the registry on a copy of the design before resolving.
 - **Links** — `href` on any element or group: `https:`, `mailto:`, `tel:`, or
   `#<pageId>`. `<a href>` links words in rich text, and a token inside it
   resolves. Set links from code: the editor has no link button. PDF, PPTX,
@@ -175,14 +187,17 @@ Cap the size of untrusted uploads yourself.
 Every design is plain JSON (`store.toJSON()` ⇄ `store.loadJSON()`) — the Design
 Format. Set `schemaVersion` to `CURRENT_SCHEMA_VERSION` from `@polotno/schema`
 in JSON you write: a missing one means the oldest format, so `loadJSON`
-migrates the file and rewrites values. The
-**`@polotno/schema`** package works with
-it without the editor (DOM-free — servers, edge functions, LLM pipelines):
+migrates the file and rewrites values. Every page and element needs a unique
+string `id`. Every element needs a `type`. `normalizeDesign()` cannot supply
+these fields. Both validation modes can accept duplicates. On import,
+check uniqueness with one set of IDs for all pages, groups and children.
+
+**`@polotno/schema`** works without the editor on servers and edge functions.
 `validateDesign(json, { mode: 'partial' | 'canonical' })` returns
-`{ valid, errors: [{ path, message }] }`; `normalizeDesign(partial)` fills
-defaults; TypeScript types (`Design`, `TextElement`, …); and a published
-`design.schema.json` to use as an LLM structured-output schema, validating
-generated designs before `loadJSON` or server rendering.
+`{ valid, errors: [{ path, message }] }`. `normalizeDesign(partial)` fills
+defaults. The package includes TypeScript types (`Design`, `TextElement`, …)
+and `design.schema.json` for structured LLM output. Validate generated
+designs before `loadJSON` or server rendering.
 *Ask: "schema package validate design".*
 
 ## Server-side & automation
@@ -255,8 +270,9 @@ CORS); image downscaling quality.
 
 ## Frameworks & environments
 
-React 19 (4.x) / React 18 (3.x); Next.js (`dynamic` with `ssr: false`);
-`createPolotnoApp` for Vue, Angular, Svelte, and plain JavaScript; Electron;
-iOS Swift, Android, React Native, and Flutter (WebView); Polotno Button;
-Polotno 4 migration guide (Blueprint → new UI).
-*Ask: "next.js integration" or "polotno 4 migration".*
+Mount with `createPolotnoApp` in Angular, Vue, Svelte or plain JavaScript.
+For React apps, compose the editor components directly. For upgrades, check
+the installed package's peer dependencies and the relevant migration guide.
+Also see Next.js, Electron, mobile WebViews (iOS, Android, React Native and
+Flutter) and Polotno Button.
+*Ask: "non-React integration", "next.js integration" or "polotno 4 migration".*
