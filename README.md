@@ -99,27 +99,28 @@ Keep each `SKILL.md` file with its referenced files and scripts.
 If your agent accepts only text, copy `SKILL.md` and its referenced Markdown files.
 In that case, bundled scripts are unavailable.
 
-### Recommended: live docs search (MCP)
+### Recommended: the Polotno MCP server
 
-The SDK skill looks up current API details in the live Polotno documentation.
-The Claude Code plugin includes this MCP server.
+The Polotno MCP server gives an agent the current docs, a working editor setup,
+checks for the code it writes, and design generation and rendering. It is
+remote, at `https://api.polotno.com/mcp`, so there is nothing to install.
+The Claude Code plugin includes it.
 
 For another MCP-compatible agent, add the server to its MCP configuration:
 
 ```json
 {
   "mcpServers": {
-    "polotno-documentation": {
-      "command": "npx",
-      "args": [
-        "crawl-chat-mcp",
-        "--id=67e312247a822a2303f2b8a7",
-        "--name=polotno_documentation"
-      ]
+    "polotno": {
+      "type": "http",
+      "url": "https://api.polotno.com/mcp"
     }
   }
 }
 ```
+
+Codex: `codex mcp add polotno --url https://api.polotno.com/mcp`.
+Setup for every agent: https://polotno.com/docs/build-with-ai#polotno-mcp-server
 
 Without it, the skill reads [Markdown docs](https://polotno.com/llms.txt) directly.
 It checks [release notes](https://polotno.com/changelog) for new features and

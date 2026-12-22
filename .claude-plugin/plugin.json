@@ -1,7 +1,7 @@
 {
   "name": "polotno",
-  "description": "Polotno skills for SDK development, editable design production, and live documentation search",
-  "version": "2.6.0",
+  "description": "Polotno skills for SDK development and editable design production, with the Polotno MCP server",
+  "version": "2.7.0",
   "author": {
     "name": "Polotno",
     "url": "https://polotno.com"
@@ -10,13 +10,9 @@
   "repository": "https://github.com/polotno-project/skills",
   "license": "MIT",
   "mcpServers": {
-    "polotno-documentation": {
-      "command": "npx",
-      "args": [
-        "crawl-chat-mcp",
-        "--id=67e312247a822a2303f2b8a7",
-        "--name=polotno_documentation"
-      ]
+    "polotno": {
+      "type": "http",
+      "url": "https://api.polotno.com/mcp"
     }
   }
 }

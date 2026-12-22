@@ -43,12 +43,12 @@ if (codexPlugin.name !== claudePlugin.name) {
   throw new Error('The Claude and Codex plugin names do not match');
 }
 
-if (!claudePlugin.mcpServers?.['polotno-documentation']) {
-  throw new Error('The Claude plugin does not contain the documentation MCP server');
+if (claudePlugin.mcpServers?.polotno?.url !== 'https://api.polotno.com/mcp') {
+  throw new Error('The Claude plugin does not contain the Polotno MCP server');
 }
 
 if (codexPlugin.mcpServers || existsSync('.mcp.json')) {
-  throw new Error('The Codex plugin must not include the optional documentation MCP server');
+  throw new Error('The Codex plugin must not include an MCP server: Codex users add it with codex mcp add');
 }
 
 const versions = new Map([
