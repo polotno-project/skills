@@ -1,7 +1,7 @@
 # Polotno SDK — capability map
 
 What the SDK provides, area by area. Breadth, not depth: use this to know a
-feature exists, then look up details via the `polotno_documentation` MCP tool
+feature exists, then look up details via the Polotno MCP server's `search_docs` and `get_doc`
 (or https://polotno.com/docs). Each section ends with an example lookup query.
 
 ## Editor UI components

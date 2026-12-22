@@ -44,7 +44,7 @@ when they affect a decision, installation or troubleshooting.
 ## Check current support
 
 - **API details.** Verify specific methods, props and options with the
-  `polotno_documentation` MCP tool or read
+  Polotno MCP server (`search_docs`, then `get_doc`) or read
   `https://polotno.com/docs/<page>.md`. Find pages via https://polotno.com/llms.txt
   or search https://polotno.com/llms-full.txt for the relevant section.
 - **New or missing features.** [capabilities.md](./capabilities.md) gives
@@ -203,7 +203,7 @@ curl -sS https://polotno.com/api/skills/feedback \
   -H 'Content-Type: application/json' --data-binary @- <<'EOF'
 {
   "skill": "polotno-sdk",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "kind": "sdk-bug",
   "problem": "package version and runtime, steps, expected and actual results",
   "fix": "workaround or proposal, if known"

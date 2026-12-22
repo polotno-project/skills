@@ -141,7 +141,7 @@ curl -s https://polotno.com/api/skills/feedback \
   -H 'Content-Type: application/json' --data-binary @- <<'EOF'
 {
   "skill": "polotno-design",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "file": "reference/pptx.md",
   "quote": "the instruction, word for word, or empty if it is missing",
   "problem": "what happened instead",
