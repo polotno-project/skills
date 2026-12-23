@@ -105,7 +105,7 @@ fit, brand, and PowerPoint losses, but they cannot judge a layout.
 ## Cloud Render API
 
 If the host cannot run Chromium, the API renders the same JSON. It makes png,
-jpeg, pdf, svg, html, pptx, gif, and mp4. A trial key gets a daily limit. A
+jpeg, pdf, svg, html, pptx, gif, and mp4. A free key gets a daily limit. A
 subscription pays for each render. `@polotno/pptx-export` and
 `@polotno/image-export` also need no Chromium.
 

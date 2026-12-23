@@ -159,7 +159,7 @@ this public repository.
 ## Documentation
 
 - Full Polotno SDK docs: https://polotno.com/docs
-- Get an API key: https://polotno.com/sdk/get-started
+- Get a free API key: https://polotno.com/sdk/sign-up
 - Manage your keys: https://polotno.com/my-account
 
 ## License

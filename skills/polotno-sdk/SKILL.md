@@ -92,13 +92,13 @@ when they affect a decision, installation or troubleshooting.
 For an editor, reuse the project's browser key configuration. If missing,
 tell the user early where to set it locally and how to get a key.
 
-1. No account: request a free 30-day trial at
-   https://polotno.com/sdk/get-started?utm_source=polotno-sdk-skill (no credit
-   card). The invite arrives by email.
-2. Sign in at https://polotno.com/my-account, open **API & Usage**, enter
-   `http://localhost:*` as the domain (it covers every local port) and click
-   **Create browser key**.
-3. Add each deployed domain to the key before going live.
+1. No account: sign up for free at
+   https://polotno.com/sdk/sign-up?utm_source=polotno-sdk-skill (no credit
+   card). The key appears right after the form.
+2. Have an account: sign in at https://polotno.com/my-account, open
+   **API & Usage** and copy the browser key, or create one.
+3. Every key works on `localhost`. Add your domain to the key before going
+   live.
 
 Continue wiring the app and testing what you can while the user sets the
 key. Keep server keys private and leave demo keys in their demos. Explain
@@ -110,8 +110,8 @@ For implementation work, run the project's tests and exercise the changed
 workflow with representative data. Check the parts you touched.
 
 - **Editor.** Open it, check the expected controls and make an edit. Check
-  the canvas and console for a missing key or invalid domain. A trial key
-  shows "FREE TRIAL LICENSE".
+  the canvas and console for a missing key or invalid domain. A free key
+  shows Polotno branding, and a paid plan removes it.
 - **Roles.** Switch from admin to contributor and try undo, the context
   menu and Select All → Delete. Try a locked logo grouped with editable
   copy. Protect the logo through its parent group and keep the copy editable.
@@ -203,7 +203,7 @@ curl -sS https://polotno.com/api/skills/feedback \
   -H 'Content-Type: application/json' --data-binary @- <<'EOF'
 {
   "skill": "polotno-sdk",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "kind": "sdk-bug",
   "problem": "package version and runtime, steps, expected and actual results",
   "fix": "workaround or proposal, if known"
