@@ -203,7 +203,7 @@ curl -sS https://polotno.com/api/skills/feedback \
   -H 'Content-Type: application/json' --data-binary @- <<'EOF'
 {
   "skill": "polotno-sdk",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "kind": "sdk-bug",
   "problem": "package version and runtime, steps, expected and actual results",
   "fix": "workaround or proposal, if known"
