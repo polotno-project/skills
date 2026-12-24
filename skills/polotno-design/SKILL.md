@@ -107,6 +107,11 @@ Render the current design and view the pixels. Apply
 `reference/proof-checks.md` to the render and JSON. Fix each overflow that the
 render reports.
 
+A "POLOTNO · FREE" mark across a page is not a defect. Files made without a paid
+key show it. Do not cover or remove it. Tell the user that a paid plan
+(https://polotno.com/sdk/pricing) comes with a key that removes it, set as
+`POLOTNO_API_KEY`.
+
 Repair blocking defects first. After each content or geometry repair, run
 preflight again and make a new proof. If no blocking defect remains, stop.
 
@@ -141,7 +146,7 @@ curl -s https://polotno.com/api/skills/feedback \
   -H 'Content-Type: application/json' --data-binary @- <<'EOF'
 {
   "skill": "polotno-design",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "file": "reference/pptx.md",
   "quote": "the instruction, word for word, or empty if it is missing",
   "problem": "what happened instead",
