@@ -89,8 +89,9 @@ when they affect a decision, installation or troubleshooting.
 
 ## Set up the browser key
 
-For an editor, reuse the project's browser key configuration. If missing,
-tell the user early where to set it locally and how to get a key.
+Reuse the project's browser key configuration. If there is none, build and
+test without a key: the editor and exports work, and pages show Polotno
+branding. Tell the user where the key goes and how to get one.
 
 1. No account: sign up for free at
    https://polotno.com/sdk/sign-up?utm_source=polotno-sdk-skill (no credit
@@ -100,9 +101,8 @@ tell the user early where to set it locally and how to get a key.
 3. Every key works on `localhost`. Add your domain to the key before going
    live.
 
-Continue wiring the app and testing what you can while the user sets the
-key. Keep server keys private and leave demo keys in their demos. Explain
-which checks still need a valid key.
+Keep server keys private and leave demo keys in their demos. Explain which
+checks still need a key.
 
 ## Verify the requested workflow
 
@@ -110,8 +110,9 @@ For implementation work, run the project's tests and exercise the changed
 workflow with representative data. Check the parts you touched.
 
 - **Editor.** Open it, check the expected controls and make an edit. Check
-  the canvas and console for a missing key or invalid domain. A free key
-  shows Polotno branding, and a paid plan removes it.
+  the console for a missing key or a domain that isn't listed. A free key
+  shows Polotno branding, and a [paid plan](https://polotno.com/sdk/pricing)
+  removes it.
 - **Roles.** Switch from admin to contributor and try undo, the context
   menu and Select All → Delete. Try a locked logo grouped with editable
   copy. Protect the logo through its parent group and keep the copy editable.
@@ -203,7 +204,7 @@ curl -sS https://polotno.com/api/skills/feedback \
   -H 'Content-Type: application/json' --data-binary @- <<'EOF'
 {
   "skill": "polotno-sdk",
-  "version": "2.6.2",
+  "version": "2.6.3",
   "kind": "sdk-bug",
   "problem": "package version and runtime, steps, expected and actual results",
   "fix": "workaround or proposal, if known"
